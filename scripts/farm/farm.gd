@@ -4,6 +4,10 @@ extends Node2D
 const Sprites = preload("res://scripts/core/sprites.gd")
 const InputSetup = preload("res://scripts/core/input_setup.gd")
 const Shadow = preload("res://scripts/fx/shadow.gd")
+const Economy = preload("res://scripts/farm/economy.gd")
+const FarmInteraction = preload("res://scripts/farm/farm_interaction.gd")
+const GameData = preload("res://scripts/core/game_data.gd")
+const ShopScene = preload("res://scripts/ui/shop.gd")
 const PlotScript = preload("res://scripts/farm/plot.gd")
 const PlayerScene = preload("res://scenes/player/player.tscn")
 const HudScene = preload("res://scenes/ui/hud.tscn")
@@ -23,6 +27,10 @@ var world: Node2D
 var player: CharacterBody2D
 var hud: CanvasLayer
 var plot_nodes: Array = []
+var selected_seed := "carrot"
+var _target: Dictionary = {}
+var _highlight: Node2D
+var _shop_open := false
 
 ## Terreno plano (pasto y camino); queda detras de todo lo demas.
 class Ground extends Node2D:
@@ -67,9 +75,25 @@ func _ready() -> void:
 	cam.limit_bottom = (FARM_H + 3) * TILE
 	player.add_child(cam)
 
+	_highlight = Highlight.new()
+	world.add_child(_highlight)
+
 	hud = HudScene.instantiate()
 	add_child(hud)
+	hud.seed_cycle_pressed.connect(_cycle_seed)
+	_fix_selected_seed()
 	refresh_all()
+
+## Marco que senala con que se va a interactuar.
+class Highlight extends Node2D:
+	var box := Rect2()
+
+	func _init() -> void:
+		z_index = 50
+		visible = false
+
+	func _draw() -> void:
+		draw_rect(box, Color(1, 1, 1, 0.9), false, 1.5)
 
 func tile_to_world(tx: int, ty: int) -> Vector2:
 	return Vector2(tx * TILE + TILE / 2.0, (ty + 1) * TILE)
@@ -171,3 +195,115 @@ func refresh_all() -> void:
 	for node in plot_nodes:
 		node.refresh(plots[node.index])
 	hud.set_stats(GameState.state["day"], GameState.state["money"])
+	_update_seed_label()
+
+# ---------------------------------------------------------------- interaccion
+func _process(_delta: float) -> void:
+	if _shop_open:
+		return
+	_target = _find_target()
+	if _target.is_empty():
+		_highlight.visible = false
+		hud.set_prompt("")
+	else:
+		_highlight.visible = true
+		_highlight.position = _target["pos"]
+		_highlight.box = _target["box"]
+		_highlight.queue_redraw()
+		hud.set_prompt(_target["label"])
+	if Input.is_action_just_pressed("interact") and not _target.is_empty():
+		_interact(_target)
+
+func _find_target() -> Dictionary:
+	var probe: Vector2 = player.position + player.facing * 14.0 + Vector2(0, -8)
+	var best := {}
+	var best_d := 1e9
+	for node in plot_nodes:
+		var center: Vector2 = node.position + Vector2(0, -16)
+		var d := probe.distance_to(center)
+		if d < 20.0 and d < best_d:
+			best_d = d
+			best = {"kind": "plot", "index": node.index, "pos": node.position, "box": Rect2(-16, -32, 32, 32),
+				"label": _plot_label(GameState.state["plots"][node.index])}
+	for node in get_tree().get_nodes_in_group("shipping_box"):
+		var d := probe.distance_to(node.position + Vector2(0, -12))
+		if d < 26.0 and d < best_d:
+			best_d = d
+			best = {"kind": "box", "pos": node.position, "box": Rect2(-16, -32, 32, 32), "label": "Vender todo"}
+	for node in get_tree().get_nodes_in_group("chest"):
+		var d := probe.distance_to(node.position + Vector2(0, -12))
+		if d < 26.0 and d < best_d:
+			best_d = d
+			best = {"kind": "chest", "pos": node.position, "box": Rect2(-16, -32, 32, 32), "label": "Abrir el cofre"}
+	return best
+
+func _plot_label(plot: Dictionary) -> String:
+	match plot["state"]:
+		"empty":
+			return "Labrar"
+		"tilled":
+			return "Sembrar %s" % GameData.get_crop(selected_seed).get("name", selected_seed)
+		"planted":
+			return "Ya está regada" if plot["watered"] else "Regar"
+		"ready":
+			return "Cosechar"
+	return ""
+
+func _interact(target: Dictionary) -> void:
+	match target["kind"]:
+		"plot":
+			var r := FarmInteraction.act(GameState.state, target["index"], selected_seed)
+			GameState.state = r["state"]
+			if r["message"] != "":
+				hud.toast(r["message"], 1.2)
+			_save_and_refresh()
+		"box":
+			var before: int = GameState.state["money"]
+			GameState.state = Economy.sell_all(GameState.state)
+			var gained: int = GameState.state["money"] - before
+			hud.toast("Vendiste todo por $%d" % gained if gained > 0 else "No tienes nada que vender", 1.6)
+			_save_and_refresh()
+		"chest":
+			_open_shop()
+
+func _open_shop() -> void:
+	_shop_open = true
+	player.set_physics_process(false)
+	player.velocity = Vector2.ZERO
+	var shop = ShopScene.new()
+	add_child(shop)
+	shop.closed.connect(func() -> void:
+		_shop_open = false
+		player.set_physics_process(true)
+		_fix_selected_seed()
+		_save_and_refresh())
+
+func _save_and_refresh() -> void:
+	GameState.save_game()
+	refresh_all()
+
+func _owned_seeds() -> Array:
+	var out: Array = []
+	for id in GameData.crops():
+		if GameState.state["seeds"].get(id, 0) > 0:
+			out.append(id)
+	return out
+
+func _fix_selected_seed() -> void:
+	var owned := _owned_seeds()
+	if not owned.is_empty() and not (selected_seed in owned):
+		selected_seed = owned[0]
+	_update_seed_label()
+
+func _cycle_seed() -> void:
+	var owned := _owned_seeds()
+	if owned.is_empty():
+		hud.toast("No tienes semillas: compra en el cofre", 1.6)
+		return
+	var i := owned.find(selected_seed)
+	selected_seed = owned[(i + 1) % owned.size()]
+	_update_seed_label()
+
+func _update_seed_label() -> void:
+	var n: int = GameState.state["seeds"].get(selected_seed, 0)
+	hud.set_seed_label("Semilla: %s ×%d" % [GameData.get_crop(selected_seed).get("name", selected_seed), n])

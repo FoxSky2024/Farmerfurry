@@ -4,6 +4,9 @@ extends CanvasLayer
 const VirtualJoystick = preload("res://scripts/ui/virtual_joystick.gd")
 const ActionButton = preload("res://scripts/ui/action_button.gd")
 
+signal seed_cycle_pressed
+
+var _seed_button: Button
 var _stats: Label
 var _prompt: Label
 var _toast: Label
@@ -25,6 +28,13 @@ func _ready() -> void:
 	_prompt = _label(Vector2(0, 640), 22)
 	_prompt.size = Vector2(1280, 40)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_seed_button = Button.new()
+	_seed_button.position = Vector2(1000, 12)
+	_seed_button.custom_minimum_size = Vector2(260, 52)
+	_seed_button.add_theme_font_size_override("font_size", 20)
+	_seed_button.pressed.connect(func() -> void: seed_cycle_pressed.emit())
+	add_child(_seed_button)
+
 	_toast = _label(Vector2(0, 90), 26)
 	_toast.size = Vector2(1280, 40)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -52,6 +62,9 @@ func set_stats(day: int, money: int, shells: int = -1) -> void:
 	if shells >= 0:
 		text += "    Cartuchos: %d" % shells
 	_stats.text = text
+
+func set_seed_label(text: String) -> void:
+	_seed_button.text = text
 
 func set_prompt(text: String) -> void:
 	_prompt.text = text

@@ -1,6 +1,8 @@
 extends RefCounted
 ## Serializacion del estado de la partida. Sin dependencias de escena.
 
+const GameData = preload("res://scripts/core/game_data.gd")
+
 const PLOT_COUNT := 24
 
 static func empty_plot() -> Dictionary:
@@ -16,6 +18,7 @@ static func default_state() -> Dictionary:
 		"seeds": {"carrot": 3},
 		"plots": plots,
 		"inventory": {},
+		"shells": 12,
 		"shotgun_level": 1,
 		"expedition": {},
 	}
@@ -29,26 +32,10 @@ static func parse(text: String) -> Dictionary:
 		return default_state()
 	var data: Dictionary = json.data
 	var merged := default_state()
-	var loaded: Dictionary = _normalize(data)
+	var loaded: Dictionary = GameData.normalize_numbers(data)
 	for k in loaded:
 		merged[k] = loaded[k]
 	return merged
-
-## JSON devuelve todos los numeros como float; los enteros vuelven a int.
-static func _normalize(v: Variant) -> Variant:
-	if v is float and v == floorf(v):
-		return int(v)
-	if v is Dictionary:
-		var out := {}
-		for k in v:
-			out[k] = _normalize(v[k])
-		return out
-	if v is Array:
-		var arr := []
-		for e in v:
-			arr.append(_normalize(e))
-		return arr
-	return v
 
 ## Escribe a un archivo temporal y lo renombra, para no dejar un guardado a medias.
 static func write_file(path: String, state: Dictionary) -> bool:
