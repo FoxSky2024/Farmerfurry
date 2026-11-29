@@ -26,6 +26,10 @@ func test_required_sprites_exist() -> void:
 	for n in _names():
 		assert_true(FileAccess.file_exists("res://assets/sprites/%s.png" % n), "falta " + n)
 
+func test_prop_sprites_exist() -> void:
+	for n in ["prop_house", "prop_box", "prop_chest"]:
+		assert_true(FileAccess.file_exists("res://assets/sprites/%s.png" % n), "falta " + n)
+
 func test_sprites_are_32x32() -> void:
 	for n in _names():
 		var img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/%s.png" % n))

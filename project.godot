@@ -5,6 +5,7 @@ config_version=5
 
 config/name="MicroFarmer"
 config/features=PackedStringArray("4.3", "GL Compatibility")
+run/main_scene="res://scenes/farm/farm.tscn"
 config/icon="res://icon.svg"
 
 [autoload]

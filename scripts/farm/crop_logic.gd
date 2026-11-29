@@ -53,3 +53,12 @@ static func harvest(plot: Dictionary) -> Dictionary:
 
 static func sell_value(crop_id: String, qty: int) -> int:
 	return GameData.get_crop(crop_id).get("sell_price", 0) * qty
+
+## Etapa visual: -1 sin cultivo, 0..2 creciendo, 3 lista para cosechar.
+static func stage(plot: Dictionary) -> int:
+	if plot["state"] == "ready":
+		return 3
+	if plot["state"] != "planted":
+		return -1
+	var needed: int = GameData.get_crop(plot["crop"]).get("grow_days", 1)
+	return mini(2, int(floor(plot["age"] * 3.0 / needed)))

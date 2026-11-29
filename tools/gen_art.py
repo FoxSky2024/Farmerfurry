@@ -397,6 +397,63 @@ def pellet():
     return g
 
 
+def save_big(name, rows):
+    """Sprite de 32x32 de rejilla, escalado x2 a 64x64 (casa)."""
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                img.putpixel((x, y), PALETTE[c] + (255,))
+    img.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, name + ".png"))
+
+
+def house():
+    g = [["."] * 32 for _ in range(32)]
+
+    def p(x, y, c):
+        if 0 <= x < 32 and 0 <= y < 32:
+            g[y][x] = c
+
+    for y in range(3, 14):  # tejado
+        half = 5 + int((y - 3) * 1.1)
+        for x in range(16 - half, 16 + half):
+            p(x, y, "r" if (y % 3 == 0) else "R")
+    for y in range(1, 8):  # chimenea
+        for x in (22, 23, 24):
+            p(x, y, "S")
+    for y in range(14, 31):  # paredes
+        for x in range(4, 28):
+            p(x, y, "w" if x % 5 == 0 else "W")
+    for x in range(4, 28):
+        p(x, 30, "d")
+    for y in range(21, 31):  # puerta
+        for x in range(13, 19):
+            p(x, y, "d" if x in (13, 18) or y == 21 else "w")
+    p(17, 26, "Y")
+    for wx in (6, 21):  # ventanas
+        for y in range(18, 23):
+            for x in range(wx, wx + 5):
+                p(x, y, "d" if x in (wx, wx + 4) or y in (18, 22) else "E")
+    return ["".join(r) for r in g]
+
+
+def crate(lid, band):
+    g = blank()
+    for y in range(5, 15):
+        for x in range(2, 14):
+            put(g, x, y, "W")
+    for x in range(2, 14):
+        put(g, x, 5, lid)
+        put(g, x, 6, lid)
+        put(g, x, 14, "w")
+    for y in range(5, 15):
+        put(g, 2, y, "w")
+        put(g, 13, y, "w")
+        put(g, 7, y, band)
+        put(g, 8, y, band)
+    return g
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     rng = random.Random(7)
@@ -418,6 +475,9 @@ def main():
     for name, rows in ITEMS.items():
         save(f"item_{name}", from_ascii(rows))
     save("fx_pellet", pellet())
+    save_big("prop_house", house())
+    save("prop_box", crate("R", "r"))
+    save("prop_chest", crate("w", "Y"))
     print("sprites generados en", os.path.abspath(OUT))
 
 

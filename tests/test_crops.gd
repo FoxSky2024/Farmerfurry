@@ -53,3 +53,20 @@ func test_sell_value_multiplies_price() -> void:
 
 func test_sell_value_unknown_crop_is_zero() -> void:
 	assert_eq(CropLogic.sell_value("banana", 5), 0, "cultivo desconocido")
+
+func test_stage_of_empty_and_tilled_is_minus_one() -> void:
+	assert_eq(CropLogic.stage(_empty()), -1, "vacia")
+	assert_eq(CropLogic.stage(CropLogic.till(_empty())), -1, "labrada")
+
+func test_stage_grows_with_age() -> void:
+	var p := _planted("pumpkin")
+	assert_eq(CropLogic.stage(p), 0, "recien sembrada")
+	p = CropLogic.advance_day(CropLogic.advance_day(p))
+	assert_eq(CropLogic.stage(p), 1, "2 de 5 dias")
+	p = CropLogic.advance_day(CropLogic.advance_day(p))
+	assert_eq(CropLogic.stage(p), 2, "4 de 5 dias")
+
+func test_stage_ready_is_three() -> void:
+	var p := _planted("carrot")
+	p = CropLogic.advance_day(CropLogic.advance_day(p))
+	assert_eq(CropLogic.stage(p), 3, "lista")
