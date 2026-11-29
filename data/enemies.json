@@ -1,0 +1,7 @@
+{
+  "slime":    {"name": "Moco morado",   "hp": 3, "speed": 38.0, "damage": 1, "drop": "herb"},
+  "wolf":     {"name": "Lobo gris",     "hp": 5, "speed": 70.0, "damage": 1, "drop": "wood"},
+  "mushroom": {"name": "Hongo gruñón",  "hp": 4, "speed": 30.0, "damage": 1, "drop": "herb"},
+  "scorpion": {"name": "Escorpión",     "hp": 4, "speed": 55.0, "damage": 2, "drop": "stone"},
+  "ember":    {"name": "Brasa errante", "hp": 3, "speed": 62.0, "damage": 2, "drop": "crystal"}
+}

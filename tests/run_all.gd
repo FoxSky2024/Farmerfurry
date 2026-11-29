@@ -12,6 +12,10 @@ func _init() -> void:
 	files.sort()
 	for f in files:
 		var script: GDScript = load("res://tests/" + f)
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("FAIL %s -> no se pudo cargar el script de prueba" % f)
+			continue
 		var probe = script.new()
 		for m in probe.get_method_list():
 			var name: String = m["name"]

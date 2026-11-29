@@ -1,0 +1,7 @@
+{
+  "meadow":  {"name": "Pradera",  "tint": "#ffffff", "particle": "none",   "enemies": ["slime", "mushroom", "wolf"],     "resources": ["wood", "herb"]},
+  "swamp":   {"name": "Pantano",  "tint": "#b5d6b0", "particle": "spores", "enemies": ["slime", "mushroom", "scorpion"], "resources": ["herb", "crystal"]},
+  "desert":  {"name": "Desierto", "tint": "#ffe3a8", "particle": "sand",   "enemies": ["scorpion", "wolf", "ember"],     "resources": ["stone", "crystal"]},
+  "snow":    {"name": "Nevada",   "tint": "#d6e6ff", "particle": "snow",   "enemies": ["wolf", "slime", "mushroom"],     "resources": ["stone", "wood"]},
+  "volcano": {"name": "Volcán",   "tint": "#ffb59a", "particle": "ash",    "enemies": ["ember", "scorpion", "wolf"],     "resources": ["stone", "crystal"]}
+}

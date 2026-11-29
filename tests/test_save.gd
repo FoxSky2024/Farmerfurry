@@ -1,0 +1,48 @@
+extends "res://tests/test_base.gd"
+
+const SaveGame = preload("res://scripts/core/save_game.gd")
+
+func test_roundtrip_preserves_state() -> void:
+	var s := SaveGame.default_state()
+	s["day"] = 5
+	s["money"] = 120
+	s["seeds"] = {"carrot": 2, "corn": 7}
+	var back := SaveGame.parse(SaveGame.serialize(s))
+	assert_eq(back, s, "ida y vuelta")
+
+func test_corrupt_text_gives_default() -> void:
+	assert_eq(SaveGame.parse("{no json"), SaveGame.default_state(), "json roto")
+
+func test_empty_text_gives_default() -> void:
+	assert_eq(SaveGame.parse(""), SaveGame.default_state(), "vacio")
+
+func test_non_dictionary_json_gives_default() -> void:
+	assert_eq(SaveGame.parse("[1, 2, 3]"), SaveGame.default_state(), "arreglo")
+
+func test_default_has_day_1_and_money_0() -> void:
+	var s := SaveGame.default_state()
+	assert_eq(s["day"], 1, "dia")
+	assert_eq(s["money"], 0, "dinero")
+
+func test_default_has_24_empty_plots() -> void:
+	var s := SaveGame.default_state()
+	assert_eq(s["plots"].size(), 24, "parcelas")
+	assert_eq(s["plots"][0]["state"], "empty", "estado inicial")
+
+func test_missing_keys_are_filled_from_default() -> void:
+	var back := SaveGame.parse('{"day": 9}')
+	assert_eq(back["day"], 9, "dia conservado")
+	assert_eq(back["money"], 0, "dinero por defecto")
+	assert_eq(back["plots"].size(), 24, "parcelas por defecto")
+
+func test_file_roundtrip_uses_atomic_write() -> void:
+	var path := "user://test_save.json"
+	var s := SaveGame.default_state()
+	s["money"] = 77
+	assert_true(SaveGame.write_file(path, s), "escritura ok")
+	assert_eq(SaveGame.read_file(path), s, "lectura igual")
+	assert_true(not FileAccess.file_exists(path + ".tmp"), "no queda archivo temporal")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func test_missing_file_gives_default() -> void:
+	assert_eq(SaveGame.read_file("user://no_existe_jamas.json"), SaveGame.default_state(), "sin archivo")
