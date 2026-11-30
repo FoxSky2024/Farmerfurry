@@ -36,7 +36,7 @@ func add_box(size: Vector3, offset: Vector3, color: Color) -> void:
 	if size.x <= 0.0 or size.y <= 0.0 or size.z <= 0.0:
 		return
 	var h := size / 2.0
-	var p := func(x: float, y: float, z: float) -> Vector3: return offset + Vector3(x * h.x, y * h.y, z * h.z)
+	var p := func(x: float, y: float, z: float) -> Vector3: return offset + Vector3(x * h.x, (y + 1.0) * h.y, z * h.z)
 	_quad(p.call(-1, -1, 1), p.call(1, -1, 1), p.call(1, 1, 1), p.call(-1, 1, 1), color)    # frente (+z)
 	_quad(p.call(1, -1, -1), p.call(-1, -1, -1), p.call(-1, 1, -1), p.call(1, 1, -1), color)  # fondo (-z)
 	_quad(p.call(1, -1, 1), p.call(1, -1, -1), p.call(1, 1, -1), p.call(1, 1, 1), color)      # derecha
@@ -112,6 +112,17 @@ func add_prism(size: Vector3, offset: Vector3, color: Color) -> void:
 	_quad(br_f, br_b, top_b, top_f, color)
 	_quad(bl_b, bl_f, top_f, top_b, color)
 	_quad(bl_b, br_b, br_f, bl_f, color)
+
+## Caja envolvente de todos los vertices (Vector3.ZERO de tamano si esta vacia).
+func bounds() -> AABB:
+	if _verts.is_empty():
+		return AABB()
+	var lo := _verts[0]
+	var hi := _verts[0]
+	for v in _verts:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	return AABB(lo, hi - lo)
 
 func build(material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()

@@ -47,9 +47,9 @@ func test_all_normals_are_unit_length() -> void:
 	for n in normals:
 		assert_true(absf(n.length() - 1.0) < 0.001, "normal no unitaria")
 
-func test_box_bounds_follow_size_and_offset() -> void:
+func test_box_rests_on_offset_height_and_is_centered_in_xz() -> void:
 	var b := LowPoly.new()
-	b.add_box(Vector3(2, 1, 2), Vector3(0, 0.5, 0), Color.WHITE)
+	b.add_box(Vector3(2, 1, 2), Vector3(0, 0, 0), Color.WHITE)
 	var aabb := b.build(null).get_aabb()
 	assert_eq(aabb.position, Vector3(-1, 0, -1), "origen")
 	assert_eq(aabb.size, Vector3(2, 1, 2), "tamano")
