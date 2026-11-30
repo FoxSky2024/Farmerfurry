@@ -1,0 +1,129 @@
+extends RefCounted
+## Constructor de mallas low poly: primitivas con sombreado plano y color por vertice.
+## Todas las primitivas se acumulan en una sola malla.
+
+var _verts := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _colors := PackedColorArray()
+var _uvs := PackedVector2Array()
+
+func triangle_count() -> int:
+	return _verts.size() / 3
+
+func _tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length() < 0.00001:
+		return  # triangulo degenerado: no se dibuja
+	n = n.normalized()
+	for v in [a, b, c]:
+		_verts.append(v)
+		_normals.append(n)
+		_colors.append(color)
+		# UV plana segun el eje dominante de la normal
+		var an := n.abs()
+		if an.y >= an.x and an.y >= an.z:
+			_uvs.append(Vector2(v.x, v.z) * 0.5)
+		elif an.x >= an.z:
+			_uvs.append(Vector2(v.z, v.y) * 0.5)
+		else:
+			_uvs.append(Vector2(v.x, v.y) * 0.5)
+
+func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+	_tri(a, b, c, color)
+	_tri(a, c, d, color)
+
+func add_box(size: Vector3, offset: Vector3, color: Color) -> void:
+	if size.x <= 0.0 or size.y <= 0.0 or size.z <= 0.0:
+		return
+	var h := size / 2.0
+	var p := func(x: float, y: float, z: float) -> Vector3: return offset + Vector3(x * h.x, y * h.y, z * h.z)
+	_quad(p.call(-1, -1, 1), p.call(1, -1, 1), p.call(1, 1, 1), p.call(-1, 1, 1), color)    # frente (+z)
+	_quad(p.call(1, -1, -1), p.call(-1, -1, -1), p.call(-1, 1, -1), p.call(1, 1, -1), color)  # fondo (-z)
+	_quad(p.call(1, -1, 1), p.call(1, -1, -1), p.call(1, 1, -1), p.call(1, 1, 1), color)      # derecha
+	_quad(p.call(-1, -1, -1), p.call(-1, -1, 1), p.call(-1, 1, 1), p.call(-1, 1, -1), color)  # izquierda
+	_quad(p.call(-1, 1, 1), p.call(1, 1, 1), p.call(1, 1, -1), p.call(-1, 1, -1), color)      # arriba
+	_quad(p.call(-1, -1, -1), p.call(1, -1, -1), p.call(1, -1, 1), p.call(-1, -1, 1), color)  # abajo
+
+## Cilindro o cono (r_top = 0). La base queda en y = offset.y.
+func add_cylinder(r_bottom: float, r_top: float, height: float, segments: int, offset: Vector3, color: Color) -> void:
+	var n := maxi(segments, 3)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var b0 := offset + Vector3(cos(a0) * r_bottom, 0, sin(a0) * r_bottom)
+		var b1 := offset + Vector3(cos(a1) * r_bottom, 0, sin(a1) * r_bottom)
+		var t0 := offset + Vector3(cos(a0) * r_top, height, sin(a0) * r_top)
+		var t1 := offset + Vector3(cos(a1) * r_top, height, sin(a1) * r_top)
+		_tri(b0, t1, t0, color)
+		_tri(b0, b1, t1, color)
+		if r_top > 0.0:
+			_tri(offset + Vector3(0, height, 0), t0, t1, color)
+		if r_bottom > 0.0:
+			_tri(offset, b1, b0, color)
+
+## Esfera achatable (scale). El centro queda en offset.
+func add_sphere(radius: float, rings: int, segments: int, offset: Vector3, color: Color, scale: Vector3 = Vector3.ONE) -> void:
+	var r := maxi(rings, 2)
+	var n := maxi(segments, 3)
+	var point := func(ring: int, seg: int) -> Vector3:
+		var lat := PI * ring / r
+		var lon := TAU * seg / n
+		return offset + Vector3(sin(lat) * cos(lon), cos(lat), sin(lat) * sin(lon)) * radius * scale
+	for ring in r:
+		for seg in n:
+			var a: Vector3 = point.call(ring, seg)
+			var b: Vector3 = point.call(ring, seg + 1)
+			var c: Vector3 = point.call(ring + 1, seg + 1)
+			var d: Vector3 = point.call(ring + 1, seg)
+			if ring == 0:
+				_tri(a, c, d, color)
+			elif ring == r - 1:
+				_tri(a, b, c, color)
+			else:
+				_tri(a, b, c, color)
+				_tri(a, c, d, color)
+
+## Piramide de base rectangular (x, z) y altura y; la base queda en y = offset.y.
+func add_pyramid(size: Vector3, offset: Vector3, color: Color) -> void:
+	var h := Vector3(size.x / 2.0, 0, size.z / 2.0)
+	var a := offset + Vector3(-h.x, 0, h.z)
+	var b := offset + Vector3(h.x, 0, h.z)
+	var c := offset + Vector3(h.x, 0, -h.z)
+	var d := offset + Vector3(-h.x, 0, -h.z)
+	var top := offset + Vector3(0, size.y, 0)
+	_tri(a, b, top, color)
+	_tri(b, c, top, color)
+	_tri(c, d, top, color)
+	_tri(d, a, top, color)
+	_quad(d, c, b, a, color)
+
+## Prisma triangular (tejado): base ancha en x, cumbrera a lo largo de z.
+func add_prism(size: Vector3, offset: Vector3, color: Color) -> void:
+	var hx := size.x / 2.0
+	var hz := size.z / 2.0
+	var bl_f := offset + Vector3(-hx, 0, hz)
+	var br_f := offset + Vector3(hx, 0, hz)
+	var top_f := offset + Vector3(0, size.y, hz)
+	var bl_b := offset + Vector3(-hx, 0, -hz)
+	var br_b := offset + Vector3(hx, 0, -hz)
+	var top_b := offset + Vector3(0, size.y, -hz)
+	_tri(bl_f, br_f, top_f, color)
+	_tri(br_b, bl_b, top_b, color)
+	_quad(br_f, br_b, top_b, top_f, color)
+	_quad(bl_b, bl_f, top_f, top_b, color)
+	_quad(bl_b, br_b, br_f, bl_f, color)
+
+func build(material: Material) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if _verts.is_empty():
+		return mesh
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _verts
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _uvs
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if material != null:
+		mesh.surface_set_material(0, material)
+	return mesh

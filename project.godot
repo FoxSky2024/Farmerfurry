@@ -11,6 +11,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameState="*res://scripts/core/game_state.gd"
+Crt="*res://scripts/gfx/crt_overlay.gd"
 
 [display]
 
@@ -30,3 +31,14 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
+
+[shader_globals]
+
+ps1_fog_color={
+"type": "color",
+"value": Color(0.62, 0.68, 0.7, 1)
+}
+ps1_fog_range={
+"type": "vec2",
+"value": Vector2(6, 30)
+}
