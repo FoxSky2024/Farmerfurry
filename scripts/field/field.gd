@@ -11,6 +11,8 @@ const PlayerScene = preload("res://scenes/player/player.tscn")
 const HudScene = preload("res://scenes/ui/hud.tscn")
 const EnemyScript = preload("res://scripts/combat/enemy.gd")
 const PelletScript = preload("res://scripts/combat/pellet.gd")
+const WeatherScript = preload("res://scripts/fx/weather.gd")
+const BiomeTheme = preload("res://scripts/world/biome_theme.gd")
 const PickupScript = preload("res://scripts/field/pickup.gd")
 
 signal cleared
@@ -70,8 +72,8 @@ func _ready() -> void:
 	var biome: String = Expedition.current_biome(st)
 	data = FieldGen.generate(Expedition.field_seed(st), biome)
 	_cells = data["cells"]
-	var theme: Dictionary = GameData.biomes()[data["biome"]]
-	biome_tint = Color(theme["tint"])
+	var theme := BiomeTheme.for_biome(data["biome"])
+	biome_tint = theme["tint"]
 
 	var ground := Ground.new()
 	ground.field_data = data
@@ -92,6 +94,10 @@ func _ready() -> void:
 	marker.position = Vector2((data["size"].x - 1) * TILE + 16, (data["exit"].y + 1) * TILE)
 	marker.z_index = -10
 	add_child(marker)
+
+	var weather := WeatherScript.new()
+	weather.biome_id = data["biome"]
+	add_child(weather)
 
 	hud = HudScene.instantiate()
 	add_child(hud)

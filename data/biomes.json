@@ -1,7 +1,77 @@
 {
-  "meadow":  {"name": "Pradera",  "tint": "#ffffff", "particle": "none",   "enemies": ["slime", "mushroom", "wolf"],     "resources": ["wood", "herb"]},
-  "swamp":   {"name": "Pantano",  "tint": "#b5d6b0", "particle": "spores", "enemies": ["slime", "mushroom", "scorpion"], "resources": ["herb", "crystal"]},
-  "desert":  {"name": "Desierto", "tint": "#ffe3a8", "particle": "sand",   "enemies": ["scorpion", "wolf", "ember"],     "resources": ["stone", "crystal"]},
-  "snow":    {"name": "Nevada",   "tint": "#d6e6ff", "particle": "snow",   "enemies": ["wolf", "slime", "mushroom"],     "resources": ["stone", "wood"]},
-  "volcano": {"name": "Volcán",   "tint": "#ffb59a", "particle": "ash",    "enemies": ["ember", "scorpion", "wolf"],     "resources": ["stone", "crystal"]}
+  "meadow": {
+    "name": "Pradera",
+    "tint": "#ffffff",
+    "particle": "none",
+    "enemies": [
+      "slime",
+      "mushroom",
+      "wolf"
+    ],
+    "resources": [
+      "wood",
+      "herb"
+    ],
+    "overlay": "#00000000"
+  },
+  "swamp": {
+    "name": "Pantano",
+    "tint": "#a9c9a4",
+    "particle": "spores",
+    "enemies": [
+      "slime",
+      "mushroom",
+      "scorpion"
+    ],
+    "resources": [
+      "herb",
+      "crystal"
+    ],
+    "overlay": "#3c6b3a30"
+  },
+  "desert": {
+    "name": "Desierto",
+    "tint": "#ffdc96",
+    "particle": "sand",
+    "enemies": [
+      "scorpion",
+      "wolf",
+      "ember"
+    ],
+    "resources": [
+      "stone",
+      "crystal"
+    ],
+    "overlay": "#e8a83a26"
+  },
+  "snow": {
+    "name": "Nevada",
+    "tint": "#dbe9ff",
+    "particle": "snow",
+    "enemies": [
+      "wolf",
+      "slime",
+      "mushroom"
+    ],
+    "resources": [
+      "stone",
+      "wood"
+    ],
+    "overlay": "#cfe6ff2a"
+  },
+  "volcano": {
+    "name": "Volcán",
+    "tint": "#e8a58f",
+    "particle": "ash",
+    "enemies": [
+      "ember",
+      "scorpion",
+      "wolf"
+    ],
+    "resources": [
+      "stone",
+      "crystal"
+    ],
+    "overlay": "#c0392b33"
+  }
 }
