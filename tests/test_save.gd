@@ -46,3 +46,11 @@ func test_file_roundtrip_uses_atomic_write() -> void:
 
 func test_missing_file_gives_default() -> void:
 	assert_eq(SaveGame.read_file("user://no_existe_jamas.json"), SaveGame.default_state(), "sin archivo")
+
+func test_default_state_has_no_shells() -> void:
+	assert_true(not SaveGame.default_state().has("shells"), "sin cartuchos")
+
+func test_v1_save_with_shells_loads_without_the_old_key() -> void:
+	var back := SaveGame.parse('{"day": 3, "shells": 9}')
+	assert_eq(back["day"], 3, "dia conservado")
+	assert_true(not back.has("shells"), "clave vieja descartada")

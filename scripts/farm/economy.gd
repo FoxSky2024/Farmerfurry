@@ -4,8 +4,6 @@ extends RefCounted
 
 const GameData = preload("res://scripts/core/game_data.gd")
 
-const SHELL_PACK := 5
-const SHELL_PACK_PRICE := 10
 const UPGRADE_BASE := 80
 
 static func buy_seed(state: Dictionary, crop_id: String) -> Dictionary:
@@ -33,14 +31,6 @@ static func sell_all(state: Dictionary) -> Dictionary:
 		else:
 			kept[id] = qty
 	s["inventory"] = kept
-	return s
-
-static func buy_shells(state: Dictionary) -> Dictionary:
-	var s := state.duplicate(true)
-	if s["money"] < SHELL_PACK_PRICE:
-		return s
-	s["money"] -= SHELL_PACK_PRICE
-	s["shells"] += SHELL_PACK
 	return s
 
 static func upgrade_cost(level: int) -> int:

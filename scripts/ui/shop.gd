@@ -49,12 +49,11 @@ func _refresh() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	var s: Dictionary = GameState.state
-	_money.text = "Dinero: $%d    Cartuchos: %d" % [s["money"], s["shells"]]
+	_money.text = "Dinero: $%d" % s["money"]
 	for id in GameData.crops():
 		var crop: Dictionary = GameData.crops()[id]
 		_add_button("Semilla de %s  (tienes %d)  —  $%d" % [crop["name"], s["seeds"].get(id, 0), crop["seed_price"]],
 			s["money"] >= crop["seed_price"], _buy_seed.bind(id))
-	_add_button("5 cartuchos  —  $%d" % Economy.SHELL_PACK_PRICE, s["money"] >= Economy.SHELL_PACK_PRICE, _buy_shells)
 	var cost := Economy.upgrade_cost(s["shotgun_level"])
 	_add_button("Mejorar escopeta (nivel %d → %d)  —  $%d" % [s["shotgun_level"], s["shotgun_level"] + 1, cost],
 		s["money"] >= cost, _upgrade)
@@ -62,10 +61,6 @@ func _refresh() -> void:
 
 func _buy_seed(id: String) -> void:
 	GameState.state = Economy.buy_seed(GameState.state, id)
-	_changed()
-
-func _buy_shells() -> void:
-	GameState.state = Economy.buy_shells(GameState.state)
 	_changed()
 
 func _upgrade() -> void:

@@ -39,15 +39,6 @@ func test_sell_all_on_empty_inventory_changes_nothing() -> void:
 	var s := _state(9)
 	assert_eq(Economy.sell_all(s), s, "nada que vender")
 
-func test_buy_shells_adds_five_for_ten() -> void:
-	var s := Economy.buy_shells(_state(25))
-	assert_eq(s["money"], 15, "10 monedas")
-	assert_eq(s["shells"], SaveGame.default_state()["shells"] + 5, "5 cartuchos")
-
-func test_buy_shells_without_money_changes_nothing() -> void:
-	var before := _state(9)
-	assert_eq(Economy.buy_shells(before), before, "sin dinero")
-
 func test_upgrade_shotgun_costs_80_times_level() -> void:
 	var s := Economy.upgrade_shotgun(_state(200))
 	assert_eq(s["shotgun_level"], 2, "nivel 2")

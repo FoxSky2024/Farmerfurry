@@ -1,10 +1,12 @@
 extends RefCounted
-## Reglas de la escopeta: abanico de perdigones, municion, recarga y apuntado asistido.
+## Reglas de la escopeta: abanico de perdigones, cargador de 2 con recarga de 3 s
+## (cartuchos infinitos) y apuntado asistido. Las distancias estan en metros.
 
-const CAPACITY := 4
+const CAPACITY := 2
+const RELOAD_TIME := 3.0
 const SPREAD_DEG := 30.0
 const AIM_CONE_DEG := 60.0
-const AIM_RANGE := 220.0
+const AIM_RANGE := 18.0
 
 static func pellets_for_level(level: int) -> int:
 	return 4 + 2 * level
@@ -22,9 +24,9 @@ static func try_fire(ammo: int) -> Dictionary:
 		return {"fired": false, "ammo": 0}
 	return {"fired": true, "ammo": ammo - 1}
 
-static func reload_ammo(ammo: int, reserve: int, capacity: int) -> Dictionary:
-	var take := mini(reserve, maxi(capacity - ammo, 0))
-	return {"ammo": ammo + take, "reserve": reserve - take}
+## La recarga siempre devuelve el cargador completo: los cartuchos son infinitos.
+static func refilled(capacity: int) -> int:
+	return capacity
 
 ## Si hay un enemigo cerca de la linea de punteria, apunta hacia el mas cercano.
 static func aim_assist(origin: Vector2, aim: Vector2, enemies: Array[Vector2], cone_deg: float, max_range: float) -> Vector2:

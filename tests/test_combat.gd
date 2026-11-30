@@ -28,20 +28,20 @@ func test_fire_decrements_ammo() -> void:
 	assert_eq(r["fired"], true, "dispara")
 	assert_eq(r["ammo"], 2, "uno menos")
 
-func test_reload_limited_by_reserve() -> void:
-	var r := ShotgunLogic.reload_ammo(1, 2, 4)
-	assert_eq(r["ammo"], 3, "solo hay 2 de reserva")
-	assert_eq(r["reserve"], 0, "reserva agotada")
+func test_magazine_holds_two_shells() -> void:
+	assert_eq(ShotgunLogic.CAPACITY, 2, "cargador de dos")
 
-func test_reload_limited_by_capacity() -> void:
-	var r := ShotgunLogic.reload_ammo(1, 10, 4)
-	assert_eq(r["ammo"], 4, "capacidad")
-	assert_eq(r["reserve"], 7, "gasta 3")
+func test_reload_takes_three_seconds() -> void:
+	assert_eq(ShotgunLogic.RELOAD_TIME, 3.0, "tres segundos")
 
-func test_reload_with_no_reserve_changes_nothing() -> void:
-	var r := ShotgunLogic.reload_ammo(2, 0, 4)
-	assert_eq(r["ammo"], 2, "igual")
-	assert_eq(r["reserve"], 0, "igual")
+func test_refilled_returns_full_magazine() -> void:
+	assert_eq(ShotgunLogic.refilled(2), 2, "recarga completa")
+
+func test_two_shots_empty_the_magazine() -> void:
+	var r := ShotgunLogic.try_fire(ShotgunLogic.CAPACITY)
+	r = ShotgunLogic.try_fire(r["ammo"])
+	assert_eq(r["ammo"], 0, "vacio tras dos disparos")
+	assert_eq(ShotgunLogic.try_fire(r["ammo"])["fired"], false, "un tercer disparo no sale")
 
 func test_pellets_for_level() -> void:
 	assert_eq(ShotgunLogic.pellets_for_level(1), 6, "nivel 1")

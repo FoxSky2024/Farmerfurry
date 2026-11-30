@@ -18,7 +18,6 @@ static func default_state() -> Dictionary:
 		"seeds": {"carrot": 3},
 		"plots": plots,
 		"inventory": {},
-		"shells": 12,
 		"shotgun_level": 1,
 		"expedition": {},
 	}
@@ -35,6 +34,10 @@ static func parse(text: String) -> Dictionary:
 	var loaded: Dictionary = GameData.normalize_numbers(data)
 	for k in loaded:
 		merged[k] = loaded[k]
+	# Guardados de la version 2D: los cartuchos ya no existen.
+	merged.erase("shells")
+	if merged["expedition"] is Dictionary:
+		merged["expedition"].erase("shells")
 	return merged
 
 ## Escribe a un archivo temporal y lo renombra, para no dejar un guardado a medias.

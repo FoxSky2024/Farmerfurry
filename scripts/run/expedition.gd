@@ -7,8 +7,6 @@ const CropLogic = preload("res://scripts/farm/crop_logic.gd")
 const GameData = preload("res://scripts/core/game_data.gd")
 
 const FIELDS := 3
-const MAX_SHELLS := 12
-const MIN_SHELLS_AFTER_DEATH := 6
 
 static func plan_biomes(seed_value: int) -> Array:
 	var ids: Array = GameData.biomes().keys()
@@ -24,10 +22,8 @@ static func plan_biomes(seed_value: int) -> Array:
 
 static func begin(state: Dictionary, seed_value: int) -> Dictionary:
 	var s := state.duplicate(true)
-	var carry := mini(s["shells"], MAX_SHELLS)
-	s["shells"] -= carry
 	s["expedition"] = {"active": true, "field": 0, "seed": seed_value,
-		"biomes": plan_biomes(seed_value), "backpack": {}, "shells": carry}
+		"biomes": plan_biomes(seed_value), "backpack": {}}
 	return s
 
 static func is_active(state: Dictionary) -> bool:
@@ -56,11 +52,6 @@ static func collect(state: Dictionary, item: String, qty: int) -> Dictionary:
 	s["expedition"]["backpack"] = pack.to_dict()
 	return {"state": s, "overflow": overflow}
 
-static func set_shells(state: Dictionary, n: int) -> Dictionary:
-	var s := state.duplicate(true)
-	s["expedition"]["shells"] = maxi(n, 0)
-	return s
-
 static func finish_survived(state: Dictionary) -> Dictionary:
 	var s := state.duplicate(true)
 	if not is_active(s):
@@ -68,20 +59,19 @@ static func finish_survived(state: Dictionary) -> Dictionary:
 	var e: Dictionary = s["expedition"]
 	for id in e["backpack"]:
 		s["inventory"][id] = s["inventory"].get(id, 0) + e["backpack"][id]
-	s["shells"] += e["shells"]
 	s["expedition"] = {}
 	return _next_day(s)
 
-## Morir: se pierde lo que se llevaba (mochila y cartuchos), no la granja ni el dinero.
+## Morir: se pierde lo que se llevaba (la mochila), no la granja ni el dinero.
 static func finish_dead(state: Dictionary) -> Dictionary:
 	var s := state.duplicate(true)
 	if not is_active(s):
 		return s
 	s["expedition"] = {}
-	s["shells"] = maxi(s["shells"], MIN_SHELLS_AFTER_DEATH)
 	return _next_day(s)
 
 static func _next_day(s: Dictionary) -> Dictionary:
+	s.erase("shells")
 	s["day"] += 1
 	var plots: Array = s["plots"]
 	for i in plots.size():

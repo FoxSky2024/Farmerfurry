@@ -27,18 +27,11 @@ func test_backpack_dict_roundtrip() -> void:
 	b.add("herb", 3)
 	assert_eq(Backpack.from_dict(b.to_dict()).items, {"herb": 3}, "ida y vuelta")
 
-func test_begin_moves_shells_into_expedition() -> void:
+func test_begin_has_no_shell_bookkeeping() -> void:
 	var s := _started()
 	assert_true(Expedition.is_active(s), "activa")
-	assert_eq(s["shells"], 0, "los 12 cartuchos salen de casa")
-	assert_eq(s["expedition"]["shells"], 12, "los lleva encima")
-
-func test_begin_carries_at_most_max_shells() -> void:
-	var s := SaveGame.default_state()
-	s["shells"] = 40
-	var out := Expedition.begin(s, 1)
-	assert_eq(out["expedition"]["shells"], Expedition.MAX_SHELLS, "tope")
-	assert_eq(out["shells"], 40 - Expedition.MAX_SHELLS, "resto en casa")
+	assert_true(not s.has("shells"), "el estado ya no lleva cartuchos")
+	assert_true(not s["expedition"].has("shells"), "la expedicion tampoco")
 
 func test_three_fields_per_expedition() -> void:
 	var s := _started()
@@ -61,13 +54,11 @@ func test_each_field_has_a_known_biome_and_own_seed() -> void:
 		s = Expedition.advance_field(s)["state"]
 	assert_eq(seeds.size(), 3, "semillas distintas")
 
-func test_survive_moves_items_to_farm_and_returns_shells() -> void:
+func test_survive_moves_items_to_farm() -> void:
 	var s := _started()
 	s = Expedition.collect(s, "wood", 3)["state"]
-	s = Expedition.set_shells(s, 7)
 	var out := Expedition.finish_survived(s)
 	assert_eq(out["inventory"]["wood"], 3, "madera a la granja")
-	assert_eq(out["shells"], 7, "cartuchos sobrantes vuelven")
 	assert_true(not Expedition.is_active(out), "expedicion cerrada")
 
 func test_collect_overflow_is_reported() -> void:
@@ -84,12 +75,6 @@ func test_death_clears_backpack_keeps_money_and_plots() -> void:
 	assert_eq(out["plots"][0]["crop"], "carrot", "cultivo sigue ahi")
 	assert_true(not Expedition.is_active(out), "expedicion cerrada")
 
-func test_death_never_leaves_player_without_shells() -> void:
-	var s := SaveGame.default_state()
-	s["shells"] = 0
-	var out := Expedition.finish_dead(Expedition.begin(s, 3))
-	assert_true(out["shells"] >= Expedition.MIN_SHELLS_AFTER_DEATH, "cartuchos minimos")
-
 func test_day_advances_on_both_endings() -> void:
 	var s := _started()
 	assert_eq(Expedition.finish_survived(s)["day"], 2, "sobrevivir")
@@ -105,11 +90,17 @@ func test_resume_after_pause_does_not_duplicate_backpack() -> void:
 	s = Expedition.collect(s, "herb", 5)["state"]
 	var resumed := SaveGame.parse(SaveGame.serialize(s))
 	assert_eq(resumed["expedition"]["backpack"], {"herb": 5}, "misma mochila")
-	assert_eq(resumed["shells"], 0, "los cartuchos no se duplican")
 	var out := Expedition.finish_survived(resumed)
 	assert_eq(out["inventory"]["herb"], 5, "se entrega una sola vez")
-	assert_eq(out["shells"], 12, "cartuchos una sola vez")
 
 func test_finish_without_active_expedition_changes_only_nothing() -> void:
 	var s := SaveGame.default_state()
 	assert_eq(Expedition.finish_survived(s), s, "sin expedicion no pasa nada")
+
+func test_v1_expedition_with_shells_still_finishes() -> void:
+	var s := _started()
+	s["expedition"]["shells"] = 9
+	s["shells"] = 4
+	var out := Expedition.finish_survived(s)
+	assert_true(not out.has("shells"), "se descarta la clave vieja")
+	assert_eq(out["expedition"], {}, "expedicion cerrada")
