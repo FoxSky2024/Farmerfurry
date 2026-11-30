@@ -5,7 +5,7 @@ const InputSetup = preload("res://scripts/core/input_setup.gd")
 const Expedition = preload("res://scripts/run/expedition.gd")
 const GameData = preload("res://scripts/core/game_data.gd")
 const FarmScene = preload("res://scripts/farm3d/farm.gd")
-const FieldScene = preload("res://scenes/field/field.tscn")
+const FieldScene = preload("res://scripts/field3d/field.gd")
 const ResultScreen = preload("res://scripts/ui/result_screen.gd")
 
 var _current: Node
@@ -36,7 +36,7 @@ func _begin_expedition() -> void:
 	_show_field()
 
 func _show_field() -> void:
-	var field := FieldScene.instantiate()
+	var field := FieldScene.new()
 	field.cleared.connect(_on_cleared)
 	field.player_died.connect(_on_died)
 	_swap(field)
