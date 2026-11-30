@@ -55,8 +55,15 @@ jobs:
             echo 'export/android/debug_keystore_pass = "android"'
           } > ~/.config/godot/editor_settings-4.3.tres
 
+      - name: Diagnóstico de exportación
+        run: |
+          echo "--- plantillas"; ls ~/.local/share/godot/export_templates/*/ 2>&1 | head -30
+          echo "--- sdk"; ls "$ANDROID_SDK" "$ANDROID_SDK/build-tools" "$ANDROID_SDK/platform-tools" 2>&1 | head -30
+          echo "--- ajustes"; cat ~/.config/godot/editor_settings-4.3.tres
+          echo "--- java"; echo "$JAVA_HOME"; ls "$JAVA_HOME/bin" | head -3
+
       - name: Exportar APK
-        run: godot --headless --path . --export-debug "Android" build/MicroFarmer.apk
+        run: godot --headless --verbose --path . --export-debug "Android" build/MicroFarmer.apk
 
       - uses: actions/upload-artifact@v4
         with:
