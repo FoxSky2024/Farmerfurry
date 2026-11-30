@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 const Sprites = preload("res://scripts/core/sprites.gd")
 const Shadow = preload("res://scripts/fx/shadow.gd")
+const HitFlash = preload("res://scripts/fx/hit_flash.gd")
 const ShotgunLogic = preload("res://scripts/combat/shotgun.gd")
 
 signal shot(origin: Vector2, directions: Array)
@@ -103,7 +104,9 @@ func _physics_process(delta: float) -> void:
 	_fire_cd = maxf(_fire_cd - delta, 0.0)
 	_invuln = maxf(_invuln - delta, 0.0)
 	_flash = maxf(_flash - delta, 0.0)
-	_sprite.modulate.a = 0.45 if (_invuln > 0.0 and int(_invuln * 14.0) % 2 == 0) else 1.0
+	var tint := HitFlash.modulate_for(maxf(_invuln - 0.85, 0.0), 0.15)
+	tint.a = 0.45 if (_invuln > 0.0 and _invuln < 0.85 and int(_invuln * 14.0) % 2 == 0) else 1.0
+	_sprite.modulate = tint
 	if combat_enabled:
 		_update_combat(delta)
 

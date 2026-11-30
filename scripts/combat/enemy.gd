@@ -4,6 +4,7 @@ extends CharacterBody2D
 const Sprites = preload("res://scripts/core/sprites.gd")
 const Shadow = preload("res://scripts/fx/shadow.gd")
 const GameData = preload("res://scripts/core/game_data.gd")
+const HitFlash = preload("res://scripts/fx/hit_flash.gd")
 const EnemyAI = preload("res://scripts/combat/enemy_ai.gd")
 
 signal died(pos: Vector2, drop: String)
@@ -51,7 +52,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_hurt = maxf(_hurt - delta, 0.0)
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
-	_sprite.modulate = Color(3, 3, 3) if _hurt > 0.12 else Color.WHITE
+	_sprite.modulate = HitFlash.modulate_for(_hurt, 0.22)
 	var dist := INF
 	var dir := Vector2.ZERO
 	if is_instance_valid(target):

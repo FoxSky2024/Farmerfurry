@@ -11,6 +11,7 @@ const PlayerScene = preload("res://scenes/player/player.tscn")
 const HudScene = preload("res://scenes/ui/hud.tscn")
 const EnemyScript = preload("res://scripts/combat/enemy.gd")
 const PelletScript = preload("res://scripts/combat/pellet.gd")
+const CameraShake = preload("res://scripts/fx/camera_shake.gd")
 const WeatherScript = preload("res://scripts/fx/weather.gd")
 const BiomeTheme = preload("res://scripts/world/biome_theme.gd")
 const PickupScript = preload("res://scripts/field/pickup.gd")
@@ -27,6 +28,7 @@ var hud: CanvasLayer
 var biome_tint := Color.WHITE
 var _finished := false
 var _full_cd := 0.0
+var _cam: Camera2D
 var _cells: Array
 
 ## Terreno plano del bioma, detras de todo.
@@ -102,7 +104,9 @@ func _ready() -> void:
 	hud = HudScene.instantiate()
 	add_child(hud)
 	hud.set_combat_visible(true)
-	player.hurt.connect(func(hp: int) -> void: hud.set_hearts(hp, player.MAX_HP))
+	player.hurt.connect(func(hp: int) -> void:
+		hud.set_hearts(hp, player.MAX_HP)
+		_cam.kick(5.0, 0.3))
 	player.ammo_changed.connect(_on_ammo_changed)
 	player.message.connect(func(t: String) -> void: hud.toast(t, 1.2))
 	player.shot.connect(_on_player_shot)
@@ -169,7 +173,8 @@ func _spawn_player() -> void:
 		for e in get_tree().get_nodes_in_group("enemies"):
 			out.append(e.position + Vector2(0, -8))
 		return out
-	var cam := Camera2D.new()
+	var cam: Camera2D = CameraShake.new()
+	_cam = cam
 	cam.zoom = Vector2(2, 2)
 	cam.position_smoothing_enabled = true
 	cam.limit_left = 0
@@ -202,6 +207,7 @@ func _on_enemy_died(pos: Vector2, drop: String) -> void:
 		_add_pickup(drop, pos)
 
 func _on_player_shot(origin: Vector2, dirs: Array) -> void:
+	_cam.kick(2.5, 0.14)
 	for d in dirs:
 		var pellet: Node2D = PelletScript.new()
 		pellet.position = origin
