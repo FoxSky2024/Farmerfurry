@@ -27,7 +27,7 @@ func test_required_sprites_exist() -> void:
 		assert_true(FileAccess.file_exists("res://assets/sprites/%s.png" % n), "falta " + n)
 
 func test_prop_sprites_exist() -> void:
-	for n in ["prop_house", "prop_box", "prop_chest"]:
+	for n in ["prop_house", "prop_box", "prop_chest", "obstacle_rock", "obstacle_tree"]:
 		assert_true(FileAccess.file_exists("res://assets/sprites/%s.png" % n), "falta " + n)
 
 func test_sprites_are_32x32() -> void:

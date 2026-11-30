@@ -389,6 +389,22 @@ ITEMS = {
 }
 
 
+OBSTACLES = {
+    "obstacle_rock": [
+        "................", "................", "................", "................",
+        "......SSSS......", "....SSSSHHS.....", "...SSSSSSHSSS...", "..SSSSSSSSSSSS..",
+        ".SSSSSSSSSSSSSS.", ".SSSSSSSSSSSSdS.", ".SSSSSSSSSSSdd..", "..SSSSSSSSSddd..",
+        "...dddddddddd...", "................", "................", "................",
+    ],
+    "obstacle_tree": [
+        "................", "....ggggggg.....", "...gggGggggg....", "..gggGGgggggg...",
+        "..ggggggggGgg...", ".ggggggggggggg..", ".gggGgggggggggg.", "..ggggggGgggg...",
+        "...gggggggggg...", ".....gggggg.....", ".......WW.......", ".......Ww.......",
+        ".......Ww.......", "......WWww......", "................", "................",
+    ],
+}
+
+
 def pellet():
     g = blank()
     for x, y in [(7, 7), (8, 7), (7, 8), (8, 8)]:
@@ -475,6 +491,8 @@ def main():
     for name, rows in ITEMS.items():
         save(f"item_{name}", from_ascii(rows))
     save("fx_pellet", pellet())
+    for name, rows in OBSTACLES.items():
+        save(name, from_ascii(rows))
     save_big("prop_house", house())
     save("prop_box", crate("R", "r"))
     save("prop_chest", crate("w", "Y"))

@@ -7,6 +7,23 @@ const ActionButton = preload("res://scripts/ui/action_button.gd")
 signal seed_cycle_pressed
 
 var _seed_button: Button
+## Corazones de vida en pixel art.
+class Hearts extends Control:
+	var hp := 5
+	var max_hp := 5
+	const HEART := ["01100110", "11111111", "11111111", "11111111", "01111110", "00111100", "00011000"]
+
+	func _draw() -> void:
+		for i in max_hp:
+			var full := i < hp
+			for y in HEART.size():
+				for x in 8:
+					if HEART[y][x] == "1":
+						var c := Color("c0392b") if full else Color(0.2, 0.18, 0.2, 0.8)
+						draw_rect(Rect2(i * 34 + x * 3, y * 3, 3, 3), c)
+
+var _hearts: Hearts
+var _backpack: Label
 var _stats: Label
 var _prompt: Label
 var _toast: Label
@@ -22,9 +39,13 @@ func _ready() -> void:
 	_reload = _button("reload", "Cargar", Vector2(1170, 430), 40.0)
 	add_child(_shoot)
 	add_child(_reload)
-	set_combat_visible(false)
 
 	_stats = _label(Vector2(20, 14), 24)
+	_hearts = Hearts.new()
+	_hearts.position = Vector2(22, 54)
+	_hearts.visible = false
+	add_child(_hearts)
+	_backpack = _label(Vector2(20, 82), 20)
 	_prompt = _label(Vector2(0, 640), 22)
 	_prompt.size = Vector2(1280, 40)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -38,6 +59,7 @@ func _ready() -> void:
 	_toast = _label(Vector2(0, 90), 26)
 	_toast.size = Vector2(1280, 40)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	set_combat_visible(false)
 
 func _button(action: String, text: String, c: Vector2, r: float) -> Control:
 	var b: Control = ActionButton.new()
@@ -66,12 +88,22 @@ func set_stats(day: int, money: int, shells: int = -1) -> void:
 func set_seed_label(text: String) -> void:
 	_seed_button.text = text
 
+func set_hearts(hp: int, max_hp: int) -> void:
+	_hearts.hp = hp
+	_hearts.max_hp = max_hp
+	_hearts.visible = true
+	_hearts.queue_redraw()
+
+func set_backpack(text: String) -> void:
+	_backpack.text = text
+
 func set_prompt(text: String) -> void:
 	_prompt.text = text
 
 func set_combat_visible(on: bool) -> void:
 	_shoot.visible = on
 	_reload.visible = on
+	_seed_button.visible = not on
 
 func toast(text: String, seconds: float = 2.0) -> void:
 	_toast.text = text
