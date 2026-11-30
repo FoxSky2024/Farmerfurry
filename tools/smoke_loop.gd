@@ -15,13 +15,13 @@ func _press(action: String) -> void:
 
 func _ready() -> void:
 	GameState.new_game()
-	var farm: Node2D = load("res://scenes/farm/farm.tscn").instantiate()
+	var farm: Node = load("res://scripts/farm3d/farm.gd").new()
 	add_child(farm)
 	await get_tree().process_frame
-	var p: CharacterBody2D = farm.player
+	var p: CharacterBody3D = farm.player
 	# parado frente a la parcela 0 (col 4, fila 3), mirando hacia ella
-	p.position = farm.tile_to_world(4, 3) + Vector2(0, 8)
-	p.facing = Vector2.UP
+	p.position = farm.tile_center(4, 3) + Vector3(0, 0, 1.3)
+	p.facing = Vector2(0, -1)
 	await get_tree().create_timer(0.2).timeout
 	print("jugador=%s facing=%s objetivo=%s" % [p.position, p.facing, farm._target])
 	for i in 3:
@@ -31,8 +31,8 @@ func _ready() -> void:
 	farm.refresh_all()
 	await _press("interact")
 	print("cosecha: inventario=%s" % [GameState.state["inventory"]])
-	p.position = farm.tile_to_world(11, 3) + Vector2(0, 8)
-	p.facing = Vector2.UP
+	p.position = Vector3(23, 0, 8.4)
+	p.facing = Vector2(0, -1)
 	await get_tree().create_timer(0.2).timeout
 	await _press("interact")
 	print("venta: dinero=%d inventario=%s" % [GameState.state["money"], GameState.state["inventory"]])

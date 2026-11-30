@@ -13,6 +13,7 @@ uniform vec3 light_dir = vec3(0.35, 0.8, 0.45);
 uniform float ambient = 0.52;
 uniform float emission : hint_range(0.0, 1.0) = 0.0;
 uniform float uv_scale = 1.0;
+uniform float exposure = 2.2;
 uniform float world_uv = 0.0;
 
 varying vec3 aff;
@@ -44,7 +45,7 @@ void vertex() {
 void fragment() {
 	vec2 uv = aff.xy / aff.z;
 	vec3 c = texture(albedo_tex, uv).rgb * tint.rgb * vcolor;
-	c *= mix(lit, 1.0, emission);
+	c *= mix(lit * exposure, 1.0, emission);
 	float f = clamp((vdist - ps1_fog_range.x) / max(ps1_fog_range.y - ps1_fog_range.x, 0.001), 0.0, 1.0);
 	c = mix(c, ps1_fog_color.rgb, f * f * (3.0 - 2.0 * f));
 	ALBEDO = c;

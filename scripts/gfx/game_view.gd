@@ -11,9 +11,10 @@ var viewport: SubViewport
 var _env: Environment
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not (get_parent() is Control):
+	if get_parent() is Control:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+	else:
 		size = get_viewport_rect().size
 	var container := SubViewportContainer.new()
 	container.set_anchors_preset(Control.PRESET_FULL_RECT)

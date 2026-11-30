@@ -1,0 +1,299 @@
+extends Node
+## La granja en 3D: terreno de 28 x 20 m con valla, puerta a la derecha y camino hacia las expediciones.
+
+const InputSetup = preload("res://scripts/core/input_setup.gd")
+const Economy = preload("res://scripts/farm/economy.gd")
+const FarmInteraction = preload("res://scripts/farm/farm_interaction.gd")
+const GameData = preload("res://scripts/core/game_data.gd")
+const ShopScene = preload("res://scripts/ui/shop.gd")
+const GameView = preload("res://scripts/gfx/game_view.gd")
+const CameraRig = preload("res://scripts/gfx/camera_rig.gd")
+const Models = preload("res://scripts/gfx/models.gd")
+const LowPoly = preload("res://scripts/gfx/lowpoly.gd")
+const Ps1Material = preload("res://scripts/gfx/ps1_material.gd")
+const Ps1Textures = preload("res://scripts/gfx/ps1_textures.gd")
+const Plot3D = preload("res://scripts/farm3d/plot3d.gd")
+const Player3D = preload("res://scripts/player/player3d.gd")
+const HudScene = preload("res://scenes/ui/hud.tscn")
+
+signal expedition_requested
+
+const TILE := 2.0
+const FARM_W := 14
+const FARM_H := 10
+const GATE_ROW := 5
+const PATH_END := 27
+const PLOT_COLS := 6
+const PLOT_ROWS := 4
+const PLOT_ORIGIN := Vector2i(4, 3)
+const FOG := Color("a9b7b2")
+
+var view: Control
+var world: Node3D
+var player: CharacterBody3D
+var hud: CanvasLayer
+var plot_nodes: Array = []
+var selected_seed := "carrot"
+var _target: Dictionary = {}
+var _highlight: MeshInstance3D
+var _interactables: Array = []   # {kind, node, radius}
+var _shop_open := false
+
+func _ready() -> void:
+	InputSetup.ensure()
+	view = GameView.new()
+	add_child(view)
+	world = view.world
+	view.set_fog(FOG, 16.0, 44.0)
+	_build_ground()
+	_build_fence()
+	_build_props()
+	_build_plots()
+	_build_corridor()
+	_build_exit()
+
+	player = Player3D.new()
+	player.position = Vector3(17, 0, 17)
+	world.add_child(player)
+	var cam := CameraRig.new()
+	cam.target = player
+	cam.bounds = Rect2(2, 3, PATH_END * TILE, 14)
+	world.add_child(cam)
+	cam.snap()
+
+	var hl := LowPoly.new()
+	for s in [[Vector3(2.0, 0.05, 0.1), Vector3(0, 0, 0.95)], [Vector3(2.0, 0.05, 0.1), Vector3(0, 0, -0.95)],
+			[Vector3(0.1, 0.05, 2.0), Vector3(0.95, 0, 0)], [Vector3(0.1, 0.05, 2.0), Vector3(-0.95, 0, 0)]]:
+		hl.add_box(s[0], s[1], Color("fff2a8"))
+	_highlight = MeshInstance3D.new()
+	_highlight.mesh = hl.build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE, {"emission": 1.0}))
+	_highlight.visible = false
+	world.add_child(_highlight)
+
+	hud = HudScene.instantiate()
+	add_child(hud)
+	hud.seed_cycle_pressed.connect(_cycle_seed)
+	_fix_selected_seed()
+	refresh_all()
+
+func tile_center(tx: int, ty: int) -> Vector3:
+	return Vector3((tx + 0.5) * TILE, 0, (ty + 0.5) * TILE)
+
+func _add(lp: LowPoly, kind: String, pos: Vector3, tint: Color = Color.WHITE, extra: Dictionary = {}) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = lp.build(Ps1Material.make(Ps1Textures.by_name(kind, tint), tint, extra))
+	mi.position = pos
+	world.add_child(mi)
+	return mi
+
+func _wall(center: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	col.shape = shape
+	body.position = center + Vector3(0, size.y / 2.0, 0)
+	body.add_child(col)
+	world.add_child(body)
+
+func _build_ground() -> void:
+	var g := LowPoly.new()
+	g.add_box(Vector3(200, 0.3, 160), Vector3(30, -0.3, 10), Color.WHITE)
+	_add(g, "ground", Vector3.ZERO, Color("7da35a"), {"world_uv": 1.0})
+	var p := LowPoly.new()
+	p.add_box(Vector3((PATH_END + 2 - FARM_W) * TILE, 0.04, 3.0), Vector3.ZERO, Color.WHITE)
+	_add(p, "dirt", Vector3((FARM_W + PATH_END + 2) * TILE / 2.0, 0, (GATE_ROW + 0.5) * TILE), Color("b09a70"), {"world_uv": 1.0})
+	var f := LowPoly.new()
+	f.add_box(Vector3(FARM_W * TILE, 0.03, FARM_H * TILE), Vector3.ZERO, Color.WHITE)
+	_add(f, "ground", Vector3(FARM_W * TILE / 2.0, 0, FARM_H * TILE / 2.0), Color("8fb765"), {"world_uv": 1.0})
+
+func _build_fence() -> void:
+	var seg := Models.prop("fence")
+	for x in FARM_W:
+		for z in [0, FARM_H]:
+			var m := Models.node(seg, "wood")
+			m.position = Vector3((x + 0.5) * TILE, 0, z * TILE)
+			world.add_child(m)
+	for y in FARM_H:
+		for x in [0, FARM_W]:
+			if x == FARM_W and y == GATE_ROW:
+				continue
+			var m2 := Models.node(seg, "wood")
+			m2.position = Vector3(x * TILE, 0, (y + 0.5) * TILE)
+			m2.rotation_degrees.y = 90
+			world.add_child(m2)
+	var gate := Models.node(Models.prop("gate"), "wood")
+	gate.position = Vector3(FARM_W * TILE, 0, (GATE_ROW + 0.5) * TILE)
+	world.add_child(gate)
+	var w := FARM_W * TILE
+	var h := FARM_H * TILE
+	_wall(Vector3(w / 2.0, 0, 0), Vector3(w, 2, 0.4))
+	_wall(Vector3(w / 2.0, 0, h), Vector3(w, 2, 0.4))
+	_wall(Vector3(0, 0, h / 2.0), Vector3(0.4, 2, h))
+	var gz := GATE_ROW * TILE
+	_wall(Vector3(w, 0, gz / 2.0), Vector3(0.4, 2, gz))
+	_wall(Vector3(w, 0, (gz + TILE + h) / 2.0), Vector3(0.4, 2, h - gz - TILE))
+
+func _prop(name: String, kind: String, pos: Vector3, solid: Vector3, group: String = "") -> Node3D:
+	var m := Models.node(Models.prop(name), kind)
+	m.position = pos
+	world.add_child(m)
+	_wall(pos, solid)
+	if group != "":
+		_interactables.append({"kind": group, "node": m, "radius": 2.2})
+	return m
+
+func _build_props() -> void:
+	_prop("house", "wood", Vector3(5, 0, 4.3), Vector3(4.2, 3, 3.2))
+	_prop("box", "wood", Vector3(23, 0, 7), Vector3(1.4, 1, 1.0), "box")
+	_prop("chest", "wood", Vector3(23, 0, 15), Vector3(1.2, 1, 0.8), "chest")
+
+func _build_plots() -> void:
+	for i in PLOT_COLS * PLOT_ROWS:
+		var n: Node3D = Plot3D.new()
+		n.index = i
+		n.position = tile_center(PLOT_ORIGIN.x + i % PLOT_COLS, PLOT_ORIGIN.y + i / PLOT_COLS)
+		world.add_child(n)
+		plot_nodes.append(n)
+
+func _build_corridor() -> void:
+	var x0 := FARM_W * TILE
+	var len := (PATH_END - FARM_W + 3) * TILE
+	var zc := (GATE_ROW + 0.5) * TILE
+	_wall(Vector3(x0 + len / 2.0, 0, zc - 3.2), Vector3(len, 2, 0.6))
+	_wall(Vector3(x0 + len / 2.0, 0, zc + 3.2), Vector3(len, 2, 0.6))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 26:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var name := "tree" if rng.randf() < 0.55 else ("rock" if rng.randf() < 0.6 else "bush")
+		var m := Models.node(Models.prop(name), "white")
+		m.position = Vector3(x0 + 2.0 + i * 2.1, 0, zc + side * rng.randf_range(4.2, 7.5))
+		m.rotation.y = rng.randf() * TAU
+		world.add_child(m)
+
+func _build_exit() -> void:
+	var area := Area3D.new()
+	area.position = Vector3(PATH_END * TILE + TILE / 2.0, 1.0, (GATE_ROW + 0.5) * TILE)
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(TILE, 2.0, 6.0)
+	col.shape = shape
+	area.add_child(col)
+	area.body_entered.connect(func(body: Node) -> void:
+		if body.is_in_group("player"):
+			expedition_requested.emit())
+	world.add_child(area)
+
+func refresh_all() -> void:
+	var plots: Array = GameState.state["plots"]
+	for node in plot_nodes:
+		node.refresh(plots[node.index])
+	hud.set_stats(GameState.state["day"], GameState.state["money"])
+	_update_seed_label()
+
+# ---------------------------------------------------------------- interaccion
+func _process(_delta: float) -> void:
+	if _shop_open:
+		return
+	_target = _find_target()
+	if _target.is_empty():
+		_highlight.visible = false
+		hud.set_prompt("")
+	else:
+		_highlight.visible = true
+		_highlight.position = _target["pos"] + Vector3(0, 0.16, 0)
+		hud.set_prompt(_target["label"])
+	if Input.is_action_just_pressed("interact") and not _target.is_empty():
+		_interact(_target)
+
+func _find_target() -> Dictionary:
+	var f: Vector2 = player.facing
+	var probe: Vector3 = player.position + Vector3(f.x, 0, f.y) * 1.1
+	var best := {}
+	var best_d := 1e9
+	for node in plot_nodes:
+		var d := probe.distance_to(node.position)
+		if d < 1.5 and d < best_d:
+			best_d = d
+			best = {"kind": "plot", "index": node.index, "pos": node.position,
+				"label": _plot_label(GameState.state["plots"][node.index])}
+	for it in _interactables:
+		var node: Node3D = it["node"]
+		var d := probe.distance_to(node.position)
+		if d < it["radius"] and d < best_d:
+			best_d = d
+			best = {"kind": it["kind"], "pos": node.position,
+				"label": "Vender todo" if it["kind"] == "box" else "Abrir el cofre"}
+	return best
+
+func _plot_label(plot: Dictionary) -> String:
+	match plot["state"]:
+		"empty":
+			return "Labrar"
+		"tilled":
+			return "Sembrar %s" % GameData.get_crop(selected_seed).get("name", selected_seed)
+		"planted":
+			return "Ya está regada" if plot["watered"] else "Regar"
+		"ready":
+			return "Cosechar"
+	return ""
+
+func _interact(target: Dictionary) -> void:
+	match target["kind"]:
+		"plot":
+			var r := FarmInteraction.act(GameState.state, target["index"], selected_seed)
+			GameState.state = r["state"]
+			if r["message"] != "":
+				hud.toast(r["message"], 1.2)
+			_save_and_refresh()
+		"box":
+			var before: int = GameState.state["money"]
+			GameState.state = Economy.sell_all(GameState.state)
+			var gained: int = GameState.state["money"] - before
+			hud.toast("Vendiste todo por $%d" % gained if gained > 0 else "No tienes nada que vender", 1.6)
+			_save_and_refresh()
+		"chest":
+			_open_shop()
+
+func _open_shop() -> void:
+	_shop_open = true
+	player.set_physics_process(false)
+	player.velocity = Vector3.ZERO
+	var shop = ShopScene.new()
+	add_child(shop)
+	shop.closed.connect(func() -> void:
+		_shop_open = false
+		player.set_physics_process(true)
+		_fix_selected_seed()
+		_save_and_refresh())
+
+func _save_and_refresh() -> void:
+	GameState.save_game()
+	refresh_all()
+
+func _owned_seeds() -> Array:
+	var out: Array = []
+	for id in GameData.crops():
+		if GameState.state["seeds"].get(id, 0) > 0:
+			out.append(id)
+	return out
+
+func _fix_selected_seed() -> void:
+	var owned := _owned_seeds()
+	if not owned.is_empty() and not (selected_seed in owned):
+		selected_seed = owned[0]
+	_update_seed_label()
+
+func _cycle_seed() -> void:
+	var owned := _owned_seeds()
+	if owned.is_empty():
+		hud.toast("No tienes semillas: compra en el cofre", 1.6)
+		return
+	var i := owned.find(selected_seed)
+	selected_seed = owned[(i + 1) % owned.size()]
+	_update_seed_label()
+
+func _update_seed_label() -> void:
+	var n: int = GameState.state["seeds"].get(selected_seed, 0)
+	hud.set_seed_label("Semilla: %s ×%d" % [GameData.get_crop(selected_seed).get("name", selected_seed), n])

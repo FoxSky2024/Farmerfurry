@@ -29,16 +29,14 @@ var _prompt: Label
 var _toast: Label
 var _toast_time := 0.0
 var _shoot: Control
-var _reload: Control
+var _ammo: Label
 
 func _ready() -> void:
 	layer = 10
 	add_child(VirtualJoystick.new())
 	add_child(_button("interact", "Usar", Vector2(1010, 620), 46.0))
 	_shoot = _button("shoot", "Fuego", Vector2(1150, 570), 62.0)
-	_reload = _button("reload", "Cargar", Vector2(1170, 430), 40.0)
 	add_child(_shoot)
-	add_child(_reload)
 
 	_stats = _label(Vector2(20, 14), 24)
 	_hearts = Hearts.new()
@@ -46,6 +44,7 @@ func _ready() -> void:
 	_hearts.visible = false
 	add_child(_hearts)
 	_backpack = _label(Vector2(20, 82), 20)
+	_ammo = _label(Vector2(1030, 500), 26)
 	_prompt = _label(Vector2(0, 640), 22)
 	_prompt.size = Vector2(1280, 40)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -79,11 +78,15 @@ func _label(pos: Vector2, font_size: int) -> Label:
 	add_child(l)
 	return l
 
-func set_stats(day: int, money: int, shells: int = -1) -> void:
-	var text := "Día %d    $%d" % [day, money]
-	if shells >= 0:
-		text += "    Cartuchos: %d" % shells
-	_stats.text = text
+func set_stats(day: int, money: int) -> void:
+	_stats.text = "Día %d    $%d" % [day, money]
+
+## Cargador de dos cartuchos; mientras recarga muestra los segundos que faltan.
+func set_ammo(loaded: int, reload_left: float) -> void:
+	var pips := ""
+	for i in 2:
+		pips += "● " if i < loaded else "○ "
+	_ammo.text = pips + ("  recargando %.1f" % reload_left if reload_left > 0.0 else "")
 
 func set_seed_label(text: String) -> void:
 	_seed_button.text = text
@@ -102,7 +105,7 @@ func set_prompt(text: String) -> void:
 
 func set_combat_visible(on: bool) -> void:
 	_shoot.visible = on
-	_reload.visible = on
+	_ammo.visible = on
 	_seed_button.visible = not on
 
 func toast(text: String, seconds: float = 2.0) -> void:

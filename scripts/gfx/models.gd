@@ -23,9 +23,20 @@ const ITEM_COLORS := {
 	"wood": WOOD, "stone": STONE, "herb": Color("5fae4f"), "crystal": Color("6ad6ee"), "shell": Color("d84a3a"),
 }
 
-static func node(lp: LowPoly, texture_kind: String = "white", tint: Color = Color.WHITE) -> MeshInstance3D:
+static var _materials := {}
+
+## Instancia de malla lista para el mundo. `shared` reutiliza el material (no apto si se anima por instancia).
+static func node(lp: LowPoly, texture_kind: String = "white", tint: Color = Color.WHITE, shared: bool = true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = lp.build(Ps1Material.make(Ps1Textures.by_name(texture_kind, tint), tint))
+	var mat: Material
+	var key := "%s|%s" % [texture_kind, tint.to_html()]
+	if shared and _materials.has(key):
+		mat = _materials[key]
+	else:
+		mat = Ps1Material.make(Ps1Textures.by_name(texture_kind, tint), tint)
+		if shared:
+			_materials[key] = mat
+	mi.mesh = lp.build(mat)
 	return mi
 
 static func cat() -> LowPoly:

@@ -4,7 +4,7 @@ extends Node
 const InputSetup = preload("res://scripts/core/input_setup.gd")
 const Expedition = preload("res://scripts/run/expedition.gd")
 const GameData = preload("res://scripts/core/game_data.gd")
-const FarmScene = preload("res://scenes/farm/farm.tscn")
+const FarmScene = preload("res://scripts/farm3d/farm.gd")
 const FieldScene = preload("res://scenes/field/field.tscn")
 const ResultScreen = preload("res://scripts/ui/result_screen.gd")
 
@@ -24,7 +24,7 @@ func _swap(node: Node) -> void:
 	add_child(node)
 
 func _show_farm(message: String = "") -> void:
-	var farm := FarmScene.instantiate()
+	var farm := FarmScene.new()
 	farm.expedition_requested.connect(_begin_expedition)
 	_swap(farm)
 	if message != "":

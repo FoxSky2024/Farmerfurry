@@ -17,6 +17,7 @@ uniform float flicker = 0.03;
 uniform float bar_strength = 0.05;
 uniform float bar_speed = 0.11;
 uniform float color_levels = 32.0;
+uniform float gain = 1.25;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -65,6 +66,7 @@ void fragment() {
 
 	col *= 1.0 - vignette * smoothstep(0.45, 1.25, length(cc));
 
+	col *= gain;
 	col = floor(col * color_levels + bayer4(FRAGCOORD.xy)) / color_levels;
 
 	vec2 d = abs(cc);
