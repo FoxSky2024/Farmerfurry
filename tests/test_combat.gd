@@ -74,3 +74,16 @@ func test_enemy_state_selection() -> void:
 	assert_eq(EnemyAI.choose_state(300.0, 120.0, 0.0), "idle", "lejos")
 	assert_eq(EnemyAI.choose_state(80.0, 120.0, 0.0), "chase", "cerca")
 	assert_eq(EnemyAI.choose_state(80.0, 120.0, 0.3), "hurt", "herido gana")
+
+func test_aggro_range_is_wide() -> void:
+	assert_eq(EnemyAI.AGGRO_RANGE, 18.0, "detectan de lejos")
+
+func test_lunge_needs_cooldown_ready_and_mid_range() -> void:
+	assert_eq(EnemyAI.lunge_ready(4.0, 0.0), true, "listo")
+	assert_eq(EnemyAI.lunge_ready(4.0, 1.0), false, "en enfriamiento")
+	assert_eq(EnemyAI.lunge_ready(1.0, 0.0), false, "demasiado cerca")
+	assert_eq(EnemyAI.lunge_ready(9.0, 0.0), false, "demasiado lejos")
+
+func test_lunge_velocity_is_fast_and_directional() -> void:
+	assert_eq(EnemyAI.lunge_velocity(Vector2(1, 0)), Vector2(14, 0), "14 m/s")
+	assert_eq(EnemyAI.lunge_velocity(Vector2.ZERO), Vector2.ZERO, "sin direccion")

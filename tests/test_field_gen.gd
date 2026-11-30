@@ -62,3 +62,8 @@ func test_custom_size_is_respected() -> void:
 	assert_eq(f["size"], Vector2i(30, 16), "tamano")
 	assert_eq(f["cells"].size(), 16, "filas")
 	assert_eq(f["cells"][0].size(), 30, "columnas")
+
+func test_enemy_count_between_8_and_13() -> void:
+	for seed_value in 200:
+		var n: int = FieldGen.generate(seed_value, "meadow")["enemies"].size()
+		assert_true(n >= 8 and n <= 13, "enemigos fuera de rango: %d" % n)

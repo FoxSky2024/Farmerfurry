@@ -1,7 +1,7 @@
 {
-  "slime":    {"name": "Moco morado",   "hp": 3, "speed": 38.0, "damage": 1, "drop": "herb"},
-  "wolf":     {"name": "Lobo gris",     "hp": 5, "speed": 70.0, "damage": 1, "drop": "wood"},
-  "mushroom": {"name": "Hongo gruñón",  "hp": 4, "speed": 30.0, "damage": 1, "drop": "herb"},
-  "scorpion": {"name": "Escorpión",     "hp": 4, "speed": 55.0, "damage": 2, "drop": "stone"},
-  "ember":    {"name": "Brasa errante", "hp": 3, "speed": 62.0, "damage": 2, "drop": "crystal"}
+  "slime":    {"name": "Moco morado",   "hp": 3, "speed": 3.4, "damage": 1, "drop": "herb",    "attack_cooldown": 0.7, "lunge_cooldown": 2.5},
+  "wolf":     {"name": "Lobo gris",     "hp": 5, "speed": 6.0, "damage": 1, "drop": "wood",    "attack_cooldown": 0.6, "lunge_cooldown": 2.0},
+  "mushroom": {"name": "Hongo gruñón",  "hp": 4, "speed": 2.8, "damage": 1, "drop": "herb",    "attack_cooldown": 0.8, "lunge_cooldown": 3.0},
+  "scorpion": {"name": "Escorpión",     "hp": 4, "speed": 4.6, "damage": 2, "drop": "stone",   "attack_cooldown": 0.7, "lunge_cooldown": 2.5},
+  "ember":    {"name": "Brasa errante", "hp": 3, "speed": 5.0, "damage": 2, "drop": "crystal", "attack_cooldown": 0.7, "lunge_cooldown": 2.0}
 }

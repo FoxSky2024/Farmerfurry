@@ -49,7 +49,7 @@ static func generate(seed_value: int, biome_id: String, size: Vector2i = DEFAULT
 
 	var enemies: Array = []
 	var nodes: Array = []
-	var enemy_target := rng.randi_range(5, 9)
+	var enemy_target := rng.randi_range(8, 13)
 	var node_target := rng.randi_range(4, 7)
 	var used := {}
 	for p in free:
