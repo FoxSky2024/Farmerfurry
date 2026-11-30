@@ -1,29 +1,42 @@
 extends Control
 ## Pantalla de titulo de MicroFarmer.
 
-const Sprites = preload("res://scripts/core/sprites.gd")
+const GameView = preload("res://scripts/gfx/game_view.gd")
+const Models = preload("res://scripts/gfx/models.gd")
+const LowPoly = preload("res://scripts/gfx/lowpoly.gd")
+const Ps1Material = preload("res://scripts/gfx/ps1_material.gd")
+const Ps1Textures = preload("res://scripts/gfx/ps1_textures.gd")
 
-var _cat: Sprite2D
+var _cat: Node3D
 var _t := 0.0
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	RenderingServer.set_default_clear_color(Color("16161c"))
-	var bg := ColorRect.new()
-	bg.color = Color("233326")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var ground := ColorRect.new()
-	ground.color = Color("356338")
-	ground.position = Vector2(0, 520)
-	ground.size = Vector2(1280, 200)
-	add_child(ground)
-
-	_cat = Sprite2D.new()
-	_cat.texture = Sprites.tex("cat_idle_0")
-	_cat.scale = Vector2(6, 6)
-	_cat.position = Vector2(640, 430)
-	add_child(_cat)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var view := GameView.new()
+	add_child(view)
+	view.set_fog(Color("9fb0aa"), 5.0, 22.0)
+	var g := LowPoly.new()
+	g.add_box(Vector3(120, 0.3, 120), Vector3(0, -0.3, 0), Color.WHITE)
+	var gm := MeshInstance3D.new()
+	gm.mesh = g.build(Ps1Material.make(Ps1Textures.ground(Color.WHITE), Color("86ad5e"), {"world_uv": 1.0}))
+	view.world.add_child(gm)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 14:
+		var m := Models.node(Models.prop("tree" if i % 3 else "rock"), "white")
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(5.0, 16.0)
+		m.position = Vector3(cos(a) * r, 0, sin(a) * r - 3.0)
+		view.world.add_child(m)
+	_cat = Models.node(Models.cat(), "white", Color.WHITE)
+	_cat.scale = Vector3.ONE * 1.15
+	view.world.add_child(_cat)
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	cam.position = Vector3(0, 2.4, 6.5)
+	cam.rotation_degrees = Vector3(-12, 0, 0)
+	view.world.add_child(cam)
+	cam.current = true
 
 	var title := Label.new()
 	title.text = "MicroFarmer"
@@ -31,7 +44,7 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", Color("ecece4"))
 	title.add_theme_color_override("font_outline_color", Color("c0392b"))
 	title.add_theme_constant_override("outline_size", 14)
-	title.position = Vector2(0, 40)
+	title.position = Vector2(0, 30)
 	title.size = Vector2(1280, 110)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
@@ -70,5 +83,5 @@ func _new_game() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_cat.position.y = 430 + sin(_t * 2.0) * 4.0
-	_cat.texture = Sprites.tex("cat_idle_%d" % (int(_t * 3.0) % 4))
+	_cat.rotation.y = sin(_t * 0.8) * 0.5
+	_cat.position.y = sin(_t * 2.0) * 0.04

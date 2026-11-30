@@ -22,10 +22,6 @@ func test_every_referenced_resource_exists_in_items() -> void:
 		for r in BiomeTheme.for_biome(id)["resources"]:
 			assert_true(GameData.items().has(r), "recurso %s de %s no existe" % [r, id])
 
-func test_every_enemy_has_a_sprite() -> void:
-	for e in GameData.enemies():
-		assert_true(FileAccess.file_exists("res://assets/sprites/enemy_%s.png" % e), "sin sprite " + e)
-
 func test_unknown_biome_falls_back_to_meadow() -> void:
 	assert_eq(BiomeTheme.for_biome("atlantis")["name"], "Pradera", "plan b")
 

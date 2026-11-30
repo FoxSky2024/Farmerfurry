@@ -13,11 +13,11 @@ var _env: Environment
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if get_parent() is Control:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	else:
 		size = get_viewport_rect().size
 	var container := SubViewportContainer.new()
-	container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	container.stretch = true
 	container.stretch_shrink = SHRINK
 	container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
