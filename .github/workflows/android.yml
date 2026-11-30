@@ -28,7 +28,9 @@ jobs:
         run: godot --headless --path . --import || true
 
       - name: Pruebas
-        run: godot --headless --path . --script tests/run_all.gd
+        run: |
+          godot --headless --path . --script tests/run_all.gd 2>&1 | tee test_output.txt
+          ! grep -q "SCRIPT ERROR" test_output.txt
 
       - name: Instalar Android SDK
         run: |

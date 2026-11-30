@@ -5,3 +5,4 @@ build/
 *.keystore
 .superpowers/
 __pycache__/
+test_output.txt
