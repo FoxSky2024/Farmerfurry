@@ -15,6 +15,11 @@ const Ps1Textures = preload("res://scripts/gfx/ps1_textures.gd")
 const Plot3D = preload("res://scripts/farm3d/plot3d.gd")
 const Player3D = preload("res://scripts/player/player3d.gd")
 const HudScene = preload("res://scenes/ui/hud.tscn")
+const FarmDetails = preload("res://scripts/farm3d/farm_details.gd")
+const DayCycle = preload("res://scripts/world/day_cycle.gd")
+const MAX_LAMPS := 10
+const FLOOR_TOP := 0.06
+const PATH_TOP := 0.05
 
 signal expedition_requested
 
@@ -38,6 +43,8 @@ var _target: Dictionary = {}
 var _highlight: MeshInstance3D
 var _interactables: Array = []   # {kind, node, radius}
 var _shop_open := false
+var _lamp_nodes: Array = []   # {root, light, flame}
+var _t := 0.0
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -51,6 +58,8 @@ func _ready() -> void:
 	_build_plots()
 	_build_corridor()
 	_build_exit()
+	_build_details()
+	_load_lamps()
 
 	player = Player3D.new()
 	player.position = Vector3(17, 0, 17)
@@ -99,27 +108,27 @@ func _wall(center: Vector3, size: Vector3) -> void:
 func _build_ground() -> void:
 	var g := LowPoly.new()
 	g.add_box(Vector3(200, 0.3, 160), Vector3(30, -0.3, 10), Color.WHITE)
-	_add(g, "ground", Vector3.ZERO, Color("7da35a"), {"world_uv": 1.0})
+	_add(g, "ground", Vector3.ZERO, Color("86ad5e"), {"world_uv": 1.0})
 	var p := LowPoly.new()
-	p.add_box(Vector3((PATH_END + 2 - FARM_W) * TILE, 0.04, 3.0), Vector3.ZERO, Color.WHITE)
-	_add(p, "dirt", Vector3((FARM_W + PATH_END + 2) * TILE / 2.0, 0, (GATE_ROW + 0.5) * TILE), Color("b09a70"), {"world_uv": 1.0})
+	p.add_box(Vector3((PATH_END + 2 - FARM_W) * TILE, PATH_TOP, 3.0), Vector3.ZERO, Color.WHITE)
+	_add(p, "dirt", Vector3((FARM_W + PATH_END + 2) * TILE / 2.0, 0, (GATE_ROW + 0.5) * TILE), Color("c2aa7c"), {"world_uv": 1.0})
 	var f := LowPoly.new()
-	f.add_box(Vector3(FARM_W * TILE, 0.03, FARM_H * TILE), Vector3.ZERO, Color.WHITE)
-	_add(f, "ground", Vector3(FARM_W * TILE / 2.0, 0, FARM_H * TILE / 2.0), Color("8fb765"), {"world_uv": 1.0})
+	f.add_box(Vector3(FARM_W * TILE, FLOOR_TOP, FARM_H * TILE), Vector3.ZERO, Color.WHITE)
+	_add(f, "ground", Vector3(FARM_W * TILE / 2.0, 0, FARM_H * TILE / 2.0), Color("9bc46c"), {"world_uv": 1.0})
 
 func _build_fence() -> void:
 	var seg := Models.prop("fence")
 	for x in FARM_W:
 		for z in [0, FARM_H]:
 			var m := Models.node(seg, "wood")
-			m.position = Vector3((x + 0.5) * TILE, 0, z * TILE)
+			m.position = Vector3((x + 0.5) * TILE, FLOOR_TOP, z * TILE)
 			world.add_child(m)
 	for y in FARM_H:
 		for x in [0, FARM_W]:
 			if x == FARM_W and y == GATE_ROW:
 				continue
 			var m2 := Models.node(seg, "wood")
-			m2.position = Vector3(x * TILE, 0, (y + 0.5) * TILE)
+			m2.position = Vector3(x * TILE, FLOOR_TOP, (y + 0.5) * TILE)
 			m2.rotation_degrees.y = 90
 			world.add_child(m2)
 	var gate := Models.node(Models.prop("gate"), "wood")
@@ -144,15 +153,15 @@ func _prop(name: String, kind: String, pos: Vector3, solid: Vector3, group: Stri
 	return m
 
 func _build_props() -> void:
-	_prop("house", "wood", Vector3(5, 0, 4.3), Vector3(4.2, 3, 3.2))
-	_prop("box", "wood", Vector3(23, 0, 7), Vector3(1.4, 1, 1.0), "box")
-	_prop("chest", "wood", Vector3(23, 0, 15), Vector3(1.2, 1, 0.8), "chest")
+	_prop("house", "wood", Vector3(5, FLOOR_TOP, 4.3), Vector3(4.2, 3, 3.2))
+	_prop("box", "wood", Vector3(23, FLOOR_TOP, 7), Vector3(1.4, 1, 1.0), "box")
+	_prop("chest", "wood", Vector3(23, FLOOR_TOP, 15), Vector3(1.2, 1, 0.8), "chest")
 
 func _build_plots() -> void:
 	for i in PLOT_COLS * PLOT_ROWS:
 		var n: Node3D = Plot3D.new()
 		n.index = i
-		n.position = tile_center(PLOT_ORIGIN.x + i % PLOT_COLS, PLOT_ORIGIN.y + i / PLOT_COLS)
+		n.position = tile_center(PLOT_ORIGIN.x + i % PLOT_COLS, PLOT_ORIGIN.y + i / PLOT_COLS) + Vector3(0, FLOOR_TOP, 0)
 		world.add_child(n)
 		plot_nodes.append(n)
 
@@ -171,6 +180,9 @@ func _build_corridor() -> void:
 		m.position = Vector3(x0 + 2.0 + i * 2.1, 0, zc + side * rng.randf_range(4.2, 7.5))
 		m.rotation.y = rng.randf() * TAU
 		world.add_child(m)
+
+func _build_details() -> void:
+	FarmDetails.new().build(world, _wall, FLOOR_TOP)
 
 func _build_exit() -> void:
 	var area := Area3D.new()
@@ -193,7 +205,11 @@ func refresh_all() -> void:
 	_update_seed_label()
 
 # ---------------------------------------------------------------- interaccion
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_t += delta
+	_update_lamps()
+	if Input.is_action_just_pressed("place_light") and not _shop_open:
+		_toggle_lamp_post()
 	if _shop_open:
 		return
 	_target = _find_target()
@@ -202,7 +218,7 @@ func _process(_delta: float) -> void:
 		hud.set_prompt("")
 	else:
 		_highlight.visible = true
-		_highlight.position = _target["pos"] + Vector3(0, 0.16, 0)
+		_highlight.position = _target["pos"] + Vector3(0, 0.3, 0)
 		hud.set_prompt(_target["label"])
 	if Input.is_action_just_pressed("interact") and not _target.is_empty():
 		_interact(_target)
@@ -297,3 +313,63 @@ func _cycle_seed() -> void:
 func _update_seed_label() -> void:
 	var n: int = GameState.state["seeds"].get(selected_seed, 0)
 	hud.set_seed_label("Semilla: %s ×%d" % [GameData.get_crop(selected_seed).get("name", selected_seed), n])
+
+# ---------------------------------------------------------------- luces colocables
+func _load_lamps() -> void:
+	for p in GameState.state.get("lamps", []):
+		_spawn_lamp(Vector2(p[0], p[1]))
+
+func _spawn_lamp(p: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(p.x, FLOOR_TOP, p.y)
+	var post := Models.node(Models.prop("lamp_post"), "white")
+	root.add_child(post)
+	var flame := Models.glow_node(Models.flame())
+	flame.position = Vector3(0, 2.05, 0)
+	root.add_child(flame)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.72, 0.4)
+	light.omni_range = 12.0
+	light.light_energy = 0.0
+	light.position = Vector3(0, 2.3, 0)
+	root.add_child(light)
+	world.add_child(root)
+	_wall(root.position, Vector3(0.3, 2, 0.3))
+	_lamp_nodes.append({"root": root, "light": light, "flame": flame, "pos": p})
+
+func _update_lamps() -> void:
+	var night := DayCycle.is_night(float(GameState.state.get("clock", 0.5)))
+	for l in _lamp_nodes:
+		var on := night or DayCycle.daylight(float(GameState.state.get("clock", 0.5))) < 0.55
+		l["flame"].visible = on
+		l["light"].light_energy = (3.2 + sin(_t * 9.0 + l["pos"].x) * 0.2) if on else 0.0
+
+func _toggle_lamp_post() -> void:
+	var f: Vector2 = player.facing
+	var probe := Vector2(player.position.x, player.position.z) + f * 1.4
+	for l in _lamp_nodes:
+		if l["pos"].distance_to(probe) < 1.6:
+			hud.toast("Recogiste la luz", 1.0)
+			GameState.state["lamps"] = _without(GameState.state["lamps"], l["pos"])
+			l["root"].queue_free()
+			_lamp_nodes.erase(l)
+			GameState.save_game()
+			return
+	if _lamp_nodes.size() >= MAX_LAMPS:
+		hud.toast("Ya no puedes poner más luces", 1.4)
+		return
+	if probe.x < 1.0 or probe.x > FARM_W * TILE - 1.0 or probe.y < 1.0 or probe.y > FARM_H * TILE - 1.0:
+		hud.toast("Aquí no se puede poner una luz", 1.2)
+		return
+	var rounded := Vector2(snappedf(probe.x, 0.1), snappedf(probe.y, 0.1) + 0.03)
+	GameState.state["lamps"].append([rounded.x, rounded.y])
+	_spawn_lamp(rounded)
+	hud.toast("Pusiste una luz", 1.0)
+	GameState.save_game()
+
+func _without(list: Array, p: Vector2) -> Array:
+	var out: Array = []
+	for e in list:
+		if Vector2(e[0], e[1]).distance_to(p) > 0.05:
+			out.append(e)
+	return out

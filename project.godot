@@ -31,14 +31,5 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
-
-[shader_globals]
-
-ps1_fog_color={
-"type": "color",
-"value": Color(0.62, 0.68, 0.7, 1)
-}
-ps1_fog_range={
-"type": "vec2",
-"value": Vector2(6, 30)
-}
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/positional_shadow/atlas_size=2048

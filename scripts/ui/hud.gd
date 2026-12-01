@@ -30,6 +30,7 @@ var _toast: Label
 var _toast_time := 0.0
 var _shoot: Control
 var _ammo: Label
+var _place: Control
 
 func _ready() -> void:
 	layer = 10
@@ -37,6 +38,9 @@ func _ready() -> void:
 	add_child(_button("interact", "Usar", Vector2(1010, 620), 46.0))
 	_shoot = _button("shoot", "Fuego", Vector2(1150, 570), 62.0)
 	add_child(_shoot)
+	add_child(_button("lamp", "Lámpara", Vector2(890, 640), 42.0))
+	_place = _button("place_light", "Poner luz", Vector2(780, 650), 38.0)
+	add_child(_place)
 
 	_stats = _label(Vector2(20, 14), 24)
 	_hearts = Hearts.new()
@@ -78,8 +82,9 @@ func _label(pos: Vector2, font_size: int) -> Label:
 	add_child(l)
 	return l
 
-func set_stats(day: int, money: int) -> void:
-	_stats.text = "Día %d    $%d" % [day, money]
+## El juego no muestra el dia: el paso del tiempo se ve en el cielo.
+func set_stats(_day: int, money: int) -> void:
+	_stats.text = "$%d" % money
 
 ## Cargador de dos cartuchos; mientras recarga muestra los segundos que faltan.
 func set_ammo(loaded: int, reload_left: float) -> void:
@@ -105,6 +110,7 @@ func set_prompt(text: String) -> void:
 
 func set_combat_visible(on: bool) -> void:
 	_shoot.visible = on
+	_place.visible = not on
 	_ammo.visible = on
 	_seed_button.visible = not on
 

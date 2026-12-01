@@ -35,3 +35,21 @@ func test_props_and_pickups() -> void:
 func test_unknown_ids_fall_back_to_a_model() -> void:
 	_check(Models.enemy("nope"), "enemigo desconocido")
 	_check(Models.prop("nope"), "prop desconocido")
+
+func test_farm_details_exist_and_are_light() -> void:
+	for n in ["grass", "flower", "log", "stump", "pebbles", "hay", "barrel", "bench", "scarecrow", "lamp_post", "well", "stepping_stone", "sign"]:
+		_check(Models.prop(n), "detalle " + n, 160)
+	_check(Models.lantern(), "farol de mano", 100)
+
+func test_wheat_stages_and_plot_fields() -> void:
+	for stage in 4:
+		_check(Models.crop("wheat", stage), "trigo etapa %d" % stage, 120)
+		_check(Models.crop_field("wheat", stage), "parcela de trigo %d" % stage, 1200)
+	_check(Models.crop_field("carrot", 3), "parcela de zanahoria", 1200)
+	_check(Models.plot_bed(), "cama de la parcela", 200)
+
+func test_cat_has_no_eyes() -> void:
+	# sin ojos: ningun vertice amarillo
+	var cat = Models.cat()
+	for c in cat._colors:
+		assert_true(not (c.r > 0.9 and c.g > 0.75 and c.b < 0.4), "hay un color de ojo")

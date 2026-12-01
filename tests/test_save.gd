@@ -24,10 +24,11 @@ func test_default_has_day_1_and_money_0() -> void:
 	assert_eq(s["day"], 1, "dia")
 	assert_eq(s["money"], 0, "dinero")
 
-func test_default_has_24_empty_plots() -> void:
+func test_default_farm_starts_with_ripe_wheat_in_24_plots() -> void:
 	var s := SaveGame.default_state()
 	assert_eq(s["plots"].size(), 24, "parcelas")
-	assert_eq(s["plots"][0]["state"], "empty", "estado inicial")
+	assert_eq(s["plots"][0]["state"], "ready", "estado inicial")
+	assert_eq(s["plots"][23]["crop"], "wheat", "trigo en la ultima parcela")
 
 func test_missing_keys_are_filled_from_default() -> void:
 	var back := SaveGame.parse('{"day": 9}')

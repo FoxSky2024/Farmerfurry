@@ -9,8 +9,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	fov = 52.0
-	near = 0.3
-	far = 120.0
+	near = 2.0
+	far = 110.0
 	rotation_degrees = Vector3(-52.0, 0.0, 0.0)
 	current = true
 	_rng.randomize()

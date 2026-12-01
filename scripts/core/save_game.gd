@@ -8,14 +8,20 @@ const PLOT_COUNT := 24
 static func empty_plot() -> Dictionary:
 	return {"state": "empty", "crop": "", "age": 0, "watered": false}
 
+## La granja empieza con trigo ya maduro en todas las parcelas.
+static func wheat_plot() -> Dictionary:
+	return {"state": "ready", "crop": "wheat", "age": 3, "watered": false}
+
 static func default_state() -> Dictionary:
 	var plots: Array = []
 	for i in PLOT_COUNT:
-		plots.append(empty_plot())
+		plots.append(wheat_plot())
 	return {
 		"day": 1,
+		"clock": 0.3,
+		"lamps": [[26.4, 9.2], [7.2, 3.4]],
 		"money": 0,
-		"seeds": {"carrot": 3},
+		"seeds": {"wheat": 2, "carrot": 3},
 		"plots": plots,
 		"inventory": {},
 		"shotgun_level": 1,

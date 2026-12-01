@@ -1,14 +1,20 @@
 extends Control
 ## Vista del mundo 3D: se dibuja en un SubViewport de baja resolucion y se escala sin filtrar.
+## Lleva el sol (con sombras), el ambiente y la niebla, que siguen al reloj del mundo.
 ## La interfaz va encima a resolucion completa y el shader CRT sobre todo (autoload Crt).
 
-const Ps1Material = preload("res://scripts/gfx/ps1_material.gd")
+const DayCycle = preload("res://scripts/world/day_cycle.gd")
 
 const SHRINK := 3
 
 var world: Node3D
 var viewport: SubViewport
+var sun: DirectionalLight3D
+var fixed_time := -1.0          # >= 0 congela la hora (capturas y pruebas)
 var _env: Environment
+var _day_fog := Color(0.62, 0.68, 0.70)
+var _fog_end := 30.0
+var _time := 0.5
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -26,6 +32,7 @@ func _ready() -> void:
 	viewport = SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.positional_shadow_atlas_size = 2048
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	container.add_child(viewport)
 	world = Node3D.new()
@@ -33,13 +40,39 @@ func _ready() -> void:
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_COLOR
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color.WHITE
+	_env.fog_enabled = true
+	_env.fog_sky_affect = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = _env
 	world.add_child(we)
-	set_fog(Color(0.62, 0.68, 0.70), 6.0, 30.0)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 48.0
+	sun.shadow_bias = 0.08
+	sun.shadow_normal_bias = 1.0
+	world.add_child(sun)
+	set_fog(_day_fog, 6.0, _fog_end)
 
-## Niebla del bioma; el fondo toma el mismo color para que el horizonte se disuelva.
-func set_fog(color: Color, start: float, end: float) -> void:
-	Ps1Material.set_fog(color, start, end)
-	_env.background_color = color
+## Niebla de dia (color y distancia en metros); de noche el color se oscurece solo.
+func set_fog(color: Color, _start: float, end: float) -> void:
+	_day_fog = color
+	_fog_end = end
+	_env.fog_density = 0.22 / maxf(end, 1.0)
+	set_time(_time)
+
+func set_time(t: float) -> void:
+	_time = t
+	var fog := DayCycle.fog_color(t, _day_fog)
+	_env.background_color = fog
+	_env.fog_light_color = fog
+	_env.ambient_light_color = DayCycle.ambient(t)
+	var a := DayCycle.sun_angles(t)
+	sun.rotation_degrees = Vector3(a.x, a.y, 0.0)
+	sun.light_energy = DayCycle.sun_energy(t)
+	sun.light_color = DayCycle.sun_color(t)
+
+func _process(_delta: float) -> void:
+	var t: float = fixed_time if fixed_time >= 0.0 else float(GameState.state.get("clock", 0.5))
+	if absf(t - _time) > 0.0001:
+		set_time(t)

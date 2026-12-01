@@ -4,10 +4,15 @@ extends Node
 const SaveGame = preload("res://scripts/core/save_game.gd")
 const SAVE_PATH := "user://save.json"
 
+const DayCycle = preload("res://scripts/world/day_cycle.gd")
+
 var state: Dictionary = SaveGame.default_state()
 
 func _ready() -> void:
 	load_game()
+
+func _process(delta: float) -> void:
+	state["clock"] = DayCycle.advance(state.get("clock", DayCycle.START), delta)
 
 func load_game() -> void:
 	state = SaveGame.read_file(SAVE_PATH)

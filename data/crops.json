@@ -1,4 +1,5 @@
 {
+  "wheat":   {"name": "Trigo",     "grow_days": 3, "sell_price": 16, "seed_price": 5},
   "carrot":  {"name": "Zanahoria", "grow_days": 2, "sell_price": 12, "seed_price": 4},
   "potato":  {"name": "Papa",      "grow_days": 3, "sell_price": 20, "seed_price": 7},
   "pumpkin": {"name": "Calabaza",  "grow_days": 5, "sell_price": 45, "seed_price": 15},

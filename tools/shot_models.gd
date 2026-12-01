@@ -29,10 +29,11 @@ func _ready() -> void:
 			var mi := Models.node(rows[r][i])
 			mi.position = Vector3((i - rows[r].size() / 2.0) * 3.2, 0, r * -4.5)
 			gv.world.add_child(mi)
+	gv.fixed_time = 0.5
 	var cam := Camera3D.new()
-	cam.position = Vector3(0, 10, 9)
-	cam.rotation_degrees = Vector3(-40, 0, 0)
-	cam.fov = 60
+	cam.position = Vector3(-8, 5, 5)
+	cam.rotation_degrees = Vector3(-25, 0, 0)
+	cam.fov = 40
 	gv.world.add_child(cam)
 	cam.current = true
 	await get_tree().create_timer(1.0).timeout

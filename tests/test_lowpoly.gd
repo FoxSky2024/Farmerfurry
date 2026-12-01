@@ -73,3 +73,14 @@ func test_texture_kinds_exist() -> void:
 	for kind in ["ground", "dirt", "wood", "stone", "white"]:
 		assert_true(Ps1Textures.by_name(kind, Color.WHITE) is Texture2D, "textura " + kind)
 	assert_true(Ps1Textures.by_name("nada", Color.WHITE) is Texture2D, "plan b")
+
+func test_merge_copies_triangles_moved_and_rotated() -> void:
+	var a := LowPoly.new()
+	a.add_box(Vector3(1, 1, 1), Vector3.ZERO, Color.WHITE)
+	var b := LowPoly.new()
+	b.merge(a, Transform3D(Basis.IDENTITY, Vector3(10, 0, 0)))
+	assert_eq(b.triangle_count(), a.triangle_count(), "mismos triangulos")
+	assert_true(absf(b.bounds().get_center().x - 10.0) < 0.001, "desplazada")
+	var c := LowPoly.new()
+	c.merge(a, Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(90)), Vector3.ZERO))
+	assert_true(absf(c.bounds().size.x - 1.0) < 0.001 and absf(c.bounds().size.y - 1.0) < 0.001, "rotada")

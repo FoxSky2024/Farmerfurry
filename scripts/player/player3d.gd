@@ -27,6 +27,9 @@ var ammo := ShotgunLogic.CAPACITY
 var enemy_positions: Callable = func() -> Array[Vector2]: return []
 
 var visual: MeshInstance3D
+var lamp_on := false
+var _lamp_light: OmniLight3D
+var _lamp_flame: MeshInstance3D
 var _muzzle: MeshInstance3D
 var _material: ShaderMaterial
 var _fire_cd := 0.0
@@ -58,6 +61,21 @@ func _ready() -> void:
 	_muzzle.position = Vector3(0.42, 0.92, 1.25)
 	_muzzle.visible = false
 	visual.add_child(_muzzle)
+	# Lampara de aceite en la mano izquierda: luz calida que parpadea.
+	var lantern := Models.node(Models.lantern(), "white", Color.WHITE)
+	lantern.position = Vector3(-0.5, 0.25, 0.3)
+	visual.add_child(lantern)
+	_lamp_flame = Models.glow_node(Models.flame())
+	_lamp_flame.position = Vector3(-0.5, 0.29, 0.3)
+	_lamp_flame.visible = false
+	visual.add_child(_lamp_flame)
+	_lamp_light = OmniLight3D.new()
+	_lamp_light.light_color = Color(1.0, 0.72, 0.4)
+	_lamp_light.omni_range = 14.0
+	_lamp_light.light_energy = 0.0
+	_lamp_light.shadow_enabled = false
+	_lamp_light.position = Vector3(0, 1.4, 0.4)
+	add_child(_lamp_light)
 	add_to_group("player")
 
 func enable_combat(level: int) -> void:
@@ -81,6 +99,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	global_position.y = 0.0
 
+	if Input.is_action_just_pressed("lamp"):
+		lamp_on = not lamp_on
+		_lamp_flame.visible = lamp_on
+	_lamp_light.light_energy = (4.2 + sin(_t * 17.0) * 0.2 + sin(_t * 7.3) * 0.15) if lamp_on else 0.0
 	_fire_cd = maxf(_fire_cd - delta, 0.0)
 	_invuln = maxf(_invuln - delta, 0.0)
 	_flash = maxf(_flash - delta, 0.0)

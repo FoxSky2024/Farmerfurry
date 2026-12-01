@@ -113,6 +113,15 @@ func add_prism(size: Vector3, offset: Vector3, color: Color) -> void:
 	_quad(bl_b, bl_f, top_f, top_b, color)
 	_quad(bl_b, br_b, br_f, bl_f, color)
 
+## Copia otra malla aqui aplicando una transformacion (posicion, giro, escala).
+func merge(other: RefCounted, xform: Transform3D) -> void:
+	var nb := xform.basis.inverse().transposed()
+	for i in other._verts.size():
+		_verts.append(xform * other._verts[i])
+		_normals.append((nb * other._normals[i]).normalized())
+		_colors.append(other._colors[i])
+		_uvs.append(other._uvs[i])
+
 ## Caja envolvente de todos los vertices (Vector3.ZERO de tamano si esta vacia).
 func bounds() -> AABB:
 	if _verts.is_empty():
