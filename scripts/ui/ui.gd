@@ -24,10 +24,30 @@ const ICONS := {
 	"fire": ["...c....", "...cc...", "..ccyc..", ".ccyycc.", ".cyyyyc.", ".cyyyyc.", "..cyyc..", "...cc..."],
 	"hand": ["..w.w...", "..w.w.w.", ".wwwwww.", ".wwwwww.", ".wwwwww.", "..wwww..", "..wwww..", "........"],
 }
+const CROP_ICONS := {
+	"wheat": ["..y..y..", ".y.yy.y.", "..yyyy..", ".y.yy.y.", "..yyyy..", "...bb...", "...bb...", "...bb..."],
+	"carrot": ["..l.l...", "...ll...", "..cccc..", "..cccc..", "...cc...", "...cc...", "....c...", "........"],
+	"potato": ["........", "..bbbb..", ".bbobbb.", "bbbbbbob", "bobbbbbb", ".bbbobb.", "..bbbb..", "........"],
+	"pumpkin": ["....l...", "..cclcc.", ".cccccc.", "cccccccc", "cccccccc", "cccccccc", ".cccccc.", "..cccc.."],
+	"beet": ["..l.l.l.", "...lll..", "..rrrr..", ".rrrrrr.", ".rrrrrr.", "..rrrr..", "...rr...", "....r..."],
+	"corn": ["...yy...", "..yyyy..", "..yoyy..", "..yyyy..", "..yoyy..", ".lyyyyl.", ".l.yy.l.", "...ll..."],
+	"hoe": ["......bb", ".....bb.", "....bb..", "...bb...", "..bb....", ".ggg....", "gggg....", "........"],
+	"drop": ["...uu...", "...uu...", "..uuuu..", ".uuwuuu.", ".uuuuuu.", ".uuuuuu.", "..uuuu..", "........"],
+	"chest": ["........", ".bbbbbb.", "bbbbbbbb", "oooyyooo", "bbbyybbb", "bbbbbbbb", "bbbbbbbb", "........"],
+}
+const MENU_ICONS := {
+	"play": ["........", ".ww.....", ".www....", ".wwww...", ".wwwww..", ".wwww...", ".www....", ".ww....."],
+	"new": ["...ww...", "...ww...", "...ww...", "wwwwwwww", "wwwwwwww", "...ww...", "...ww...", "...ww..."],
+	"tv": ["..w..w..", "...ww...", "gggggggg", "g.nnnn.g", "g.nlln.g", "g.nnnn.g", "gggggggg", "..g..g.."],
+	"tv_off": ["..w..w..", "...ww...", "gggggggg", "g.nnnn.g", "g.nnnn.g", "g.nnnn.g", "gggggggg", "..g..g.."],
+	"upgrade": ["...ww...", "..wwww..", ".wwwwww.", "wwwwwwww", "..wwww..", "..wwww..", "..wwww..", "........"],
+	"home": ["...rr...", "..rrrr..", ".rrrrrr.", "rrrrrrrr", ".wwbbww.", ".wwbbww.", ".wwbbww.", "........"],
+	"close": ["w......w", ".w....w.", "..w..w..", "...ww...", "...ww...", "..w..w..", ".w....w.", "w......w"],
+}
 const PALETTE := {
 	"r": Color("d8402e"), "d": Color("8f2a20"), "y": Color("f2c94c"), "o": Color("b8862b"),
 	"b": Color("b07a45"), "w": Color("ecece4"), "g": Color("8c8c94"), "k": Color("1a1a20"),
-	"l": Color("6fbf4a"), "n": Color("3a3a44"), "c": Color("e8873a"),
+	"l": Color("6fbf4a"), "n": Color("3a3a44"), "c": Color("e8873a"), "u": Color("4aa3e8"),
 }
 
 var theme: Theme
@@ -65,7 +85,7 @@ func icon(name: String, factor := 3) -> Texture2D:
 	var key := "%s@%d" % [name, factor]
 	if _icons.has(key):
 		return _icons[key]
-	var rows: Array = ICONS[name]
+	var rows: Array = ICONS[name] if ICONS.has(name) else (CROP_ICONS[name] if CROP_ICONS.has(name) else MENU_ICONS[name])
 	var img := Image.create(8 * factor, 8 * factor, false, Image.FORMAT_RGBA8)
 	for y in 8:
 		for x in 8:

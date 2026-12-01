@@ -17,7 +17,8 @@ signal message(text: String)
 const SPEED := 5.5
 const MAX_HP := 5
 const FIRE_COOLDOWN := 0.3
-const RECOIL := 4.5
+const RECOIL := 13.0
+const RETICLE_DIST := 6.5
 
 var facing := Vector2(1, 0)       # (x, z)
 var hp := MAX_HP
@@ -37,10 +38,14 @@ var _reload_t := 0.0
 var _invuln := 0.0
 var _flash := 0.0
 var _push := Vector3.ZERO
+var _kick := 0.0
+var reticle: Node3D
+var _ticks: Array[MeshInstance3D] = []
 var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	_build_reticle()
 	_rng.randomize()
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var col := CollisionShape3D.new()
@@ -110,6 +115,7 @@ func _physics_process(delta: float) -> void:
 	if combat_enabled:
 		look = _aim_direction()
 		_update_combat(delta)
+	_update_reticle(delta)
 	var yaw := atan2(look.x, look.y)
 	visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 1.0 - exp(-16.0 * delta))
 	visual.position.y = absf(sin(_t * 11.0)) * 0.09 if moving else sin(_t * 2.5) * 0.015
@@ -118,6 +124,45 @@ func _physics_process(delta: float) -> void:
 	var hit_t := maxf(_invuln - 0.85, 0.0) / 0.15
 	_material.set_shader_parameter("tint", Color(1, 1, 1) * (1.0 + 2.0 * hit_t))
 	visual.visible = not (_invuln > 0.0 and _invuln < 0.85 and int(_invuln * 14.0) % 2 == 0)
+
+## La mira: cuatro marcas en el suelo hacia donde apunta la escopeta; se abren con cada disparo.
+func _build_reticle() -> void:
+	reticle = Node3D.new()
+	reticle.top_level = true
+	reticle.visible = false
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.disable_fog = true
+	mat.no_depth_test = true
+	mat.render_priority = 10
+	for i in 4:
+		var b := LowPoly.new()
+		b.add_box(Vector3(0.1, 0.02, 0.4), Vector3.ZERO, Color("ff5a3c"))
+		var m := MeshInstance3D.new()
+		m.mesh = b.build(mat)
+		m.rotation.y = i * PI / 2.0
+		reticle.add_child(m)
+		_ticks.append(m)
+	var dot := LowPoly.new()
+	dot.add_box(Vector3(0.14, 0.02, 0.14), Vector3.ZERO, Color("ffffff"))
+	var dm := MeshInstance3D.new()
+	dm.mesh = dot.build(mat)
+	reticle.add_child(dm)
+	add_child(reticle)
+
+func _update_reticle(delta: float) -> void:
+	reticle.visible = combat_enabled
+	if not combat_enabled:
+		return
+	_kick = maxf(_kick - delta * 3.0, 0.0)
+	var a := _aim_direction()
+	reticle.position = Vector3(global_position.x + a.x * RETICLE_DIST, 0.12, global_position.z + a.y * RETICLE_DIST)
+	var open := 0.55 + 0.5 * _kick
+	for t in _ticks:
+		t.position = Vector3.ZERO
+		t.position = (Vector3.FORWARD * open).rotated(Vector3.UP, t.rotation.y)
+	reticle.rotation.y = 0.0
 
 func _update_combat(delta: float) -> void:
 	if _reload_t > 0.0:
@@ -143,6 +188,7 @@ func _try_shoot(aim: Vector2) -> void:
 	_fire_cd = FIRE_COOLDOWN
 	_flash = 0.1
 	_push -= Vector3(aim.x, 0, aim.y) * RECOIL
+	_kick = 1.0
 	var dirs := ShotgunLogic.pellet_directions(aim, ShotgunLogic.pellets_for_level(shotgun_level), ShotgunLogic.SPREAD_DEG, _rng)
 	shot.emit(global_position + Vector3(0, 1.0, 0) + Vector3(aim.x, 0, aim.y) * 1.1, dirs)
 	if ammo <= 0:

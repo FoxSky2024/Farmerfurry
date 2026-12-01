@@ -240,19 +240,19 @@ func _find_target() -> Dictionary:
 		if d < it["radius"] and d < best_d:
 			best_d = d
 			best = {"kind": it["kind"], "pos": node.position,
-				"label": "Vender todo" if it["kind"] == "box" else "Abrir el cofre"}
+				"label": "coin" if it["kind"] == "box" else "chest"}
 	return best
 
 func _plot_label(plot: Dictionary) -> String:
 	match plot["state"]:
 		"empty":
-			return "Labrar"
+			return "hoe"
 		"tilled":
-			return "Sembrar %s" % GameData.get_crop(selected_seed).get("name", selected_seed)
+			return selected_seed
 		"planted":
-			return "Ya está regada" if plot["watered"] else "Regar"
+			return "" if plot["watered"] else "drop"
 		"ready":
-			return "Cosechar"
+			return "hand"
 	return ""
 
 func _interact(target: Dictionary) -> void:
@@ -312,7 +312,7 @@ func _cycle_seed() -> void:
 
 func _update_seed_label() -> void:
 	var n: int = GameState.state["seeds"].get(selected_seed, 0)
-	hud.set_seed_label("Semilla: %s x%d" % [GameData.get_crop(selected_seed).get("name", selected_seed), n])
+	hud.set_seed(selected_seed, n)
 
 # ---------------------------------------------------------------- luces colocables
 func _load_lamps() -> void:

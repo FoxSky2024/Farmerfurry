@@ -63,26 +63,27 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 	if GameState.has_save():
-		box.add_child(_button("Continuar", _continue))
-	box.add_child(_button("Nueva partida", _new_game))
+		box.add_child(_button("play", _continue))
+	box.add_child(_button("new", _new_game))
 	var crt_btn := Button.new()
-	crt_btn.text = _crt_label()
-	crt_btn.position = Vector2(940, 24)
-	crt_btn.custom_minimum_size = Vector2(300, 44)
+	crt_btn.icon = _crt_icon()
+	crt_btn.position = Vector2(1180, 24)
+	crt_btn.custom_minimum_size = Vector2(72, 60)
 	Ui.style(crt_btn, 22)
 	crt_btn.pressed.connect(_toggle_crt.bind(crt_btn))
 	add_child(crt_btn)
 
-func _crt_label() -> String:
-	return "Pantalla CRT: %s" % ("sí" if Crt.enabled else "no")
+func _crt_icon() -> Texture2D:
+	return Ui.icon("tv" if Crt.enabled else "tv_off", 4)
 
 func _toggle_crt(b: Button) -> void:
 	Crt.set_and_save(not Crt.enabled)
-	b.text = _crt_label()
+	b.icon = _crt_icon()
 
-func _button(text: String, action: Callable) -> Button:
+func _button(icon_name: String, action: Callable) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.icon = Ui.icon(icon_name, 5)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.custom_minimum_size = Vector2(320, 56)
 	Ui.style(b, 22)
 	b.pressed.connect(action)

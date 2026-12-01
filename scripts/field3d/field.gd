@@ -79,7 +79,7 @@ func _ready() -> void:
 	hud.set_ammo(player.ammo, 0.0)
 	_refresh_hud()
 	var ex: Dictionary = st["expedition"]
-	hud.toast("Campo %d de %d - %s" % [ex["field"] + 1, Expedition.FIELDS, theme["name"]], 2.5)
+	hud.toast("%d/%d" % [ex["field"] + 1, Expedition.FIELDS], 2.5)
 
 func tile_center(c: Vector2i) -> Vector3:
 	return Vector3((c.x + 0.5) * TILE, 0, (c.y + 0.5) * TILE)
@@ -188,7 +188,7 @@ func _on_enemy_died(pos: Vector3, drop: String) -> void:
 		_add_pickup(drop, pos)
 
 func _on_player_shot(origin: Vector3, dirs: Array) -> void:
-	cam.shake(0.5)
+	cam.shake(1.2)
 	for d in dirs:
 		var pellet: Node3D = Pellet3D.new()
 		pellet.position = origin
@@ -200,7 +200,7 @@ func _refresh_hud() -> void:
 	var st: Dictionary = GameState.state
 	var pack: RefCounted = Backpack.from_dict(st["expedition"]["backpack"])
 	hud.set_stats(st["day"], st["money"])
-	hud.set_backpack("Mochila %d/%d" % [pack.total(), pack.capacity])
+	hud.set_backpack("%d/%d" % [pack.total(), pack.capacity])
 
 func _process(delta: float) -> void:
 	if _finished or not is_instance_valid(player):

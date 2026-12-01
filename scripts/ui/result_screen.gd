@@ -32,7 +32,8 @@ func _ready() -> void:
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(lab)
 	var b := Button.new()
-	b.text = "Volver a la granja"
+	b.icon = Ui.icon("home", 5)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.custom_minimum_size = Vector2(0, 64)
 	Ui.style(b, 22)
 	b.pressed.connect(func() -> void: continue_pressed.emit())

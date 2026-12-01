@@ -21,7 +21,7 @@ var _backpack: Label
 var _stats: Label
 var _pips: Array[TextureRect] = []
 var _reload: Label
-var _prompt: Label
+var _prompt_icon: TextureRect
 var _toast: Label
 var _toast_time := 0.0
 var _shoot: Control
@@ -62,13 +62,14 @@ func _ready() -> void:
 	_reload.position = Vector2(110, 6)
 	Ui.style(_reload, 22, Color("f2c94c"), 6)
 	_ammo.add_child(_reload)
-	_prompt = _label(Vector2(0, 640), 22)
-	_prompt.size = Vector2(1280, 40)
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_icon = Ui.icon_rect("hand", 5)
+	_prompt_icon.position = Vector2(560, 626)
+	_prompt_icon.visible = false
+	add_child(_prompt_icon)
 	_seed_button = Button.new()
-	_seed_button.position = Vector2(900, 12)
-	_seed_button.custom_minimum_size = Vector2(360, 52)
-	_seed_button.icon = Ui.icon("seed", 3)
+	_seed_button.position = Vector2(1130, 12)
+	_seed_button.custom_minimum_size = Vector2(130, 56)
+	_seed_button.icon = Ui.icon("seed", 4)
 	_seed_button.expand_icon = false
 	Ui.style(_seed_button, 22)
 	_seed_button.pressed.connect(func() -> void: seed_cycle_pressed.emit())
@@ -105,8 +106,9 @@ func set_ammo(loaded: int, reload_left: float) -> void:
 		_pips[i].texture = Ui.icon("shell" if i < loaded else "shell_empty", 5)
 	_reload.text = "%.1f s" % reload_left if reload_left > 0.0 else ""
 
-func set_seed_label(text: String) -> void:
-	_seed_button.text = text
+func set_seed(crop_id: String, count: int) -> void:
+	_seed_button.icon = Ui.icon(crop_id, 4)
+	_seed_button.text = "x%d" % count
 
 func set_hearts(hp: int, max_hp: int) -> void:
 	_hearts.hp = hp
@@ -117,8 +119,11 @@ func set_hearts(hp: int, max_hp: int) -> void:
 func set_backpack(text: String) -> void:
 	_backpack.text = text
 
-func set_prompt(text: String) -> void:
-	_prompt.text = text
+## Aviso de lo que hara el boton Usar: solo un icono, sin texto ("" lo oculta).
+func set_prompt(icon_name: String) -> void:
+	_prompt_icon.visible = icon_name != ""
+	if icon_name != "":
+		_prompt_icon.texture = Ui.icon(icon_name, 5)
 
 func set_combat_visible(on: bool) -> void:
 	_shoot.visible = on

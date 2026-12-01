@@ -83,4 +83,4 @@ func _finish(survived: bool) -> void:
 	add_child(screen)
 	screen.continue_pressed.connect(func() -> void:
 		screen.queue_free()
-		_show_farm("Día %d" % GameState.state["day"]))
+		_show_farm())
