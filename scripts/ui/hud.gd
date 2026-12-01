@@ -44,7 +44,7 @@ func _ready() -> void:
 	_hearts.visible = false
 	add_child(_hearts)
 	_backpack = _label(Vector2(20, 82), 20)
-	_ammo = _label(Vector2(1030, 500), 26)
+	_ammo = _label(Vector2(760, 40), 24)
 	_prompt = _label(Vector2(0, 640), 22)
 	_prompt.size = Vector2(1280, 40)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

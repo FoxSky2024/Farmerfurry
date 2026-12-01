@@ -97,15 +97,18 @@ func _physics_process(delta: float) -> void:
 		target.take_hit(damage, global_position)
 
 func take_damage(amount: int, from: Vector3) -> void:
+	if hp <= 0:
+		return
 	hp -= amount
 	_hurt = 0.22
 	_lunge_t = 0.0
-	var away := global_position - from
+	var away := position - from
 	away.y = 0.0
 	_knock = away.normalized() * 6.0
 	if hp <= 0:
 		var item := ""
 		if drop != "" and randf() < DROP_CHANCE:
 			item = drop
-		died.emit(global_position, item)
+		remove_from_group("enemies")
+		died.emit(position, item)
 		queue_free()

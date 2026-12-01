@@ -65,6 +65,20 @@ func _ready() -> void:
 	if GameState.has_save():
 		box.add_child(_button("Continuar", _continue))
 	box.add_child(_button("Nueva partida", _new_game))
+	var crt_btn := Button.new()
+	crt_btn.text = _crt_label()
+	crt_btn.position = Vector2(1000, 24)
+	crt_btn.custom_minimum_size = Vector2(240, 44)
+	crt_btn.add_theme_font_size_override("font_size", 20)
+	crt_btn.pressed.connect(_toggle_crt.bind(crt_btn))
+	add_child(crt_btn)
+
+func _crt_label() -> String:
+	return "Pantalla CRT: %s" % ("sí" if Crt.enabled else "no")
+
+func _toggle_crt(b: Button) -> void:
+	Crt.set_and_save(not Crt.enabled)
+	b.text = _crt_label()
 
 func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
