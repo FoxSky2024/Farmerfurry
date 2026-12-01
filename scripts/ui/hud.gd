@@ -27,16 +27,19 @@ var _toast_time := 0.0
 var _shoot: Control
 var _ammo: Control
 var _place: Control
+var _equip: Control
 
 func _ready() -> void:
 	layer = 10
 	add_child(VirtualJoystick.new())
-	add_child(_button("interact", "hand", Vector2(1010, 620), 46.0))
-	_shoot = _button("shoot", "fire", Vector2(1150, 570), 62.0)
+	add_child(_button("interact", "hand", Vector2(1090, 630), 46.0))
+	_shoot = _button("shoot", "fire", Vector2(1195, 545), 58.0)
 	add_child(_shoot)
-	add_child(_button("lamp", "lantern", Vector2(890, 640), 42.0))
-	_place = _button("place_light", "post", Vector2(780, 650), 38.0)
+	add_child(_button("lamp", "lantern", Vector2(1105, 500), 38.0))
+	_place = _button("place_light", "post", Vector2(980, 650), 38.0)
 	add_child(_place)
+	_equip = _button("equip", "gun", Vector2(980, 650), 38.0)
+	add_child(_equip)
 
 	var coin := Ui.icon_rect("coin", 4)
 	coin.position = Vector2(20, 12)
@@ -128,6 +131,7 @@ func set_prompt(icon_name: String) -> void:
 func set_combat_visible(on: bool) -> void:
 	_shoot.visible = on
 	_place.visible = not on
+	_equip.visible = on
 	_ammo.visible = on
 	_seed_button.visible = not on
 

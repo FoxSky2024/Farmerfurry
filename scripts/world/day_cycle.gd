@@ -5,7 +5,7 @@ extends RefCounted
 const DAY_SECONDS := 300.0
 const START := 0.30
 
-const NIGHT_AMBIENT := Color(0.12, 0.14, 0.27)
+const NIGHT_AMBIENT := Color(0.17, 0.18, 0.28)
 const DAY_AMBIENT := Color(0.62, 0.64, 0.68)
 const NIGHT_FOG := Color(0.02, 0.03, 0.07)
 const MOON := Color(0.45, 0.55, 0.95)

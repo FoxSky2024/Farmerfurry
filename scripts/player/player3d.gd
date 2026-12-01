@@ -39,6 +39,8 @@ var _invuln := 0.0
 var _flash := 0.0
 var _push := Vector3.ZERO
 var _kick := 0.0
+var equipped := false
+var gun: Node3D
 var reticle: Node3D
 var _ticks: Array[MeshInstance3D] = []
 var _t := 0.0
@@ -58,30 +60,58 @@ func _ready() -> void:
 	visual = Models.node(Models.cat(), "white", Color.WHITE, false)
 	add_child(visual)
 	_material = visual.mesh.surface_get_material(0)
+	gun = Models.node(Models.shotgun(), "white", Color.WHITE)
+	gun.position = Vector3(0.55, 0.65, 0.12)
+	gun.visible = false
+	visual.add_child(gun)
 	var m := LowPoly.new()
 	m.add_pyramid(Vector3(0.3, 0.7, 0.3), Vector3.ZERO, Color("ffd34a"))
 	_muzzle = MeshInstance3D.new()
 	_muzzle.mesh = m.build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE, {"emission": 1.0}))
 	_muzzle.rotation_degrees = Vector3(90, 0, 0)
-	_muzzle.position = Vector3(0.68, 0.79, 1.05)
+	_muzzle.position = Vector3(0, -0.07, 1.0)
 	_muzzle.visible = false
-	visual.add_child(_muzzle)
+	gun.add_child(_muzzle)
 	# Lampara de aceite en la mano izquierda: luz calida que parpadea.
 	var lantern := Models.node(Models.lantern(), "white", Color.WHITE)
-	lantern.position = Vector3(-0.68, 0.45, 0.12)
+	lantern.position = Vector3(-0.55, 0.3, 0.12)
 	visual.add_child(lantern)
 	_lamp_flame = Models.glow_node(Models.flame())
-	_lamp_flame.position = Vector3(-0.68, 0.49, 0.12)
+	_lamp_flame.position = Vector3(-0.55, 0.34, 0.12)
 	_lamp_flame.visible = false
 	visual.add_child(_lamp_flame)
 	_lamp_light = OmniLight3D.new()
 	_lamp_light.light_color = Color(1.0, 0.72, 0.4)
-	_lamp_light.omni_range = 14.0
+	_lamp_light.omni_range = 8.0
+	_lamp_light.omni_attenuation = 1.6
 	_lamp_light.light_energy = 0.0
 	_lamp_light.shadow_enabled = false
 	_lamp_light.position = Vector3(0, 1.4, 0.4)
 	add_child(_lamp_light)
 	add_to_group("player")
+
+## Cabeceo de la escopeta durante la recarga: la levanta y la bombea, y vuelve a reposo.
+static func gun_pitch(left: float, total: float) -> float:
+	var p := 1.0 - left / total
+	if p <= 0.0 or p >= 1.0:
+		return 0.0
+	var arc := sin(PI * p)
+	return -(1.1 * arc + 0.18 * sin(p * TAU * 3.0) * arc)
+
+func toggle_gun() -> void:
+	equipped = not equipped
+	gun.visible = equipped
+	if not equipped:
+		_flash = 0.0
+
+func _fire_input(pressed: bool) -> void:
+	if not pressed:
+		return
+	if not equipped:
+		toggle_gun()
+		return
+	if _fire_cd <= 0.0 and _reload_t <= 0.0:
+		_try_shoot(_aim_direction())
 
 func enable_combat(level: int) -> void:
 	combat_enabled = true
@@ -113,7 +143,10 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	var look := facing
 	if combat_enabled:
-		look = _aim_direction()
+		if equipped:
+			look = _aim_direction()
+		if Input.is_action_just_pressed("equip"):
+			toggle_gun()
 		_update_combat(delta)
 	_update_reticle(delta)
 	var yaw := atan2(look.x, look.y)
@@ -121,6 +154,7 @@ func _physics_process(delta: float) -> void:
 	visual.position.y = absf(sin(_t * 11.0)) * 0.09 if moving else sin(_t * 2.5) * 0.015
 	visual.scale = Vector3.ONE * (1.0 + (0.05 * sin(_t * 11.0) if moving else 0.0))
 	_muzzle.visible = _flash > 0.0
+	gun.rotation.x = (gun_pitch(_reload_t, ShotgunLogic.RELOAD_TIME) if _reload_t > 0.0 else 0.0) - _kick * 0.35
 	var hit_t := maxf(_invuln - 0.85, 0.0) / 0.15
 	_material.set_shader_parameter("tint", Color(1, 1, 1) * (1.0 + 2.0 * hit_t))
 	visual.visible = not (_invuln > 0.0 and _invuln < 0.85 and int(_invuln * 14.0) % 2 == 0)
@@ -152,8 +186,8 @@ func _build_reticle() -> void:
 	add_child(reticle)
 
 func _update_reticle(delta: float) -> void:
-	reticle.visible = combat_enabled
-	if not combat_enabled:
+	reticle.visible = combat_enabled and equipped
+	if not (combat_enabled and equipped):
 		return
 	_kick = maxf(_kick - delta * 3.0, 0.0)
 	var a := _aim_direction()
@@ -172,8 +206,7 @@ func _update_combat(delta: float) -> void:
 			ammo = ShotgunLogic.refilled(ShotgunLogic.CAPACITY)
 		ammo_changed.emit(ammo, _reload_t)
 		return
-	if Input.is_action_pressed("shoot") and _fire_cd <= 0.0:
-		_try_shoot(_aim_direction())
+	_fire_input(Input.is_action_pressed("shoot"))
 
 func _aim_direction() -> Vector2:
 	var targets: Array[Vector2] = enemy_positions.call()

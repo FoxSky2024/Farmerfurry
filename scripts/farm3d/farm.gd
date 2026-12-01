@@ -329,7 +329,8 @@ func _spawn_lamp(p: Vector2) -> void:
 	root.add_child(flame)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.72, 0.4)
-	light.omni_range = 12.0
+	light.omni_range = 8.0
+	light.omni_attenuation = 1.6
 	light.light_energy = 0.0
 	light.position = Vector3(0, 2.3, 0)
 	root.add_child(light)

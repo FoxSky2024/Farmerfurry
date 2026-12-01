@@ -44,6 +44,9 @@ const MENU_ICONS := {
 	"home": ["...rr...", "..rrrr..", ".rrrrrr.", "rrrrrrrr", ".wwbbww.", ".wwbbww.", ".wwbbww.", "........"],
 	"close": ["w......w", ".w....w.", "..w..w..", "...ww...", "...ww...", "..w..w..", ".w....w.", "w......w"],
 }
+const GUN_ICON := {
+	"gun": ["........", "........", "........", "bbgggggg", "bbgggggg", ".bbk.....", "..bk....", "........"],
+}
 const PALETTE := {
 	"r": Color("d8402e"), "d": Color("8f2a20"), "y": Color("f2c94c"), "o": Color("b8862b"),
 	"b": Color("b07a45"), "w": Color("ecece4"), "g": Color("8c8c94"), "k": Color("1a1a20"),
@@ -85,7 +88,7 @@ func icon(name: String, factor := 3) -> Texture2D:
 	var key := "%s@%d" % [name, factor]
 	if _icons.has(key):
 		return _icons[key]
-	var rows: Array = ICONS[name] if ICONS.has(name) else (CROP_ICONS[name] if CROP_ICONS.has(name) else MENU_ICONS[name])
+	var rows: Array = ICONS[name] if ICONS.has(name) else (CROP_ICONS[name] if CROP_ICONS.has(name) else (MENU_ICONS[name] if MENU_ICONS.has(name) else GUN_ICON[name]))
 	var img := Image.create(8 * factor, 8 * factor, false, Image.FORMAT_RGBA8)
 	for y in 8:
 		for x in 8:

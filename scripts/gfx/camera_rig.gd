@@ -3,7 +3,7 @@ extends Camera3D
 
 var target: Node3D
 var bounds := Rect2(-1000, -1000, 2000, 2000)
-var offset := Vector3(0, 12.0, 9.5)
+var offset := Vector3(0, 8.0, 10.0)
 var _shake := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -11,7 +11,7 @@ func _ready() -> void:
 	fov = 52.0
 	near = 2.0
 	far = 110.0
-	rotation_degrees = Vector3(-52.0, 0.0, 0.0)
+	rotation_degrees = Vector3(-38.0, 0.0, 0.0)
 	current = true
 	_rng.randomize()
 
