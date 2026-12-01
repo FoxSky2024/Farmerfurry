@@ -58,15 +58,15 @@ func _ready() -> void:
 	_muzzle = MeshInstance3D.new()
 	_muzzle.mesh = m.build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE, {"emission": 1.0}))
 	_muzzle.rotation_degrees = Vector3(90, 0, 0)
-	_muzzle.position = Vector3(0.42, 0.92, 1.25)
+	_muzzle.position = Vector3(0.68, 0.79, 1.05)
 	_muzzle.visible = false
 	visual.add_child(_muzzle)
 	# Lampara de aceite en la mano izquierda: luz calida que parpadea.
 	var lantern := Models.node(Models.lantern(), "white", Color.WHITE)
-	lantern.position = Vector3(-0.5, 0.25, 0.3)
+	lantern.position = Vector3(-0.68, 0.45, 0.12)
 	visual.add_child(lantern)
 	_lamp_flame = Models.glow_node(Models.flame())
-	_lamp_flame.position = Vector3(-0.5, 0.29, 0.3)
+	_lamp_flame.position = Vector3(-0.68, 0.49, 0.12)
 	_lamp_flame.visible = false
 	visual.add_child(_lamp_flame)
 	_lamp_light = OmniLight3D.new()

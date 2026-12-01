@@ -48,8 +48,14 @@ func test_wheat_stages_and_plot_fields() -> void:
 	_check(Models.crop_field("carrot", 3), "parcela de zanahoria", 1200)
 	_check(Models.plot_bed(), "cama de la parcela", 200)
 
-func test_cat_has_no_eyes() -> void:
-	# sin ojos: ningun vertice amarillo
+func test_cat_has_no_eyes_scarf_or_tail() -> void:
 	var cat = Models.cat()
 	for c in cat._colors:
 		assert_true(not (c.r > 0.9 and c.g > 0.75 and c.b < 0.4), "hay un color de ojo")
+		assert_true(not (c.r > 0.7 and c.g < 0.3 and c.b < 0.3), "queda la bufanda roja")
+
+func test_cat_body_is_a_capsule_with_floating_hands() -> void:
+	var cat = Models.cat()
+	var b: AABB = cat.bounds()
+	assert_true(b.size.x < 1.7, "ancho razonable %.2f" % b.size.x)
+	assert_true(b.position.z > -0.7, "sin cola trasera (z min %.2f)" % b.position.z)

@@ -41,21 +41,16 @@ static func node(lp: LowPoly, texture_kind: String = "white", tint: Color = Colo
 
 static func cat() -> LowPoly:
 	var b := LowPoly.new()
-	b.add_box(Vector3(0.22, 0.5, 0.26), Vector3(-0.17, 0.0, 0.0), FUR)      # piernas
-	b.add_box(Vector3(0.22, 0.5, 0.26), Vector3(0.17, 0.0, 0.0), FUR)
-	b.add_box(Vector3(0.26, 0.1, 0.38), Vector3(-0.17, 0.0, 0.06), FUR_LIGHT) # pies
-	b.add_box(Vector3(0.26, 0.1, 0.38), Vector3(0.17, 0.0, 0.06), FUR_LIGHT)
-	b.add_box(Vector3(0.62, 0.6, 0.38), Vector3(0, 0.5, 0), FUR)             # torso
-	b.add_box(Vector3(0.2, 0.5, 0.2), Vector3(-0.42, 0.55, 0.0), FUR)        # brazos
-	b.add_box(Vector3(0.2, 0.5, 0.2), Vector3(0.42, 0.55, 0.0), FUR)
-	b.add_box(Vector3(0.72, 0.16, 0.48), Vector3(0, 1.0, 0), SCARF)          # bufanda
-	b.add_box(Vector3(0.16, 0.5, 0.1), Vector3(-0.2, 0.62, -0.26), SCARF)    # cola de la bufanda
-	b.add_sphere(0.36, 4, 6, Vector3(0, 1.45, 0.02), FUR, Vector3(1.1, 0.95, 1.0))  # cabeza
-	b.add_pyramid(Vector3(0.22, 0.62, 0.15), Vector3(-0.2, 1.5, -0.02), FUR)  # orejas largas, pegadas a la cabeza
-	b.add_pyramid(Vector3(0.22, 0.62, 0.15), Vector3(0.2, 1.5, -0.02), FUR)
-	b.add_box(Vector3(0.1, 0.1, 0.18), Vector3(0.0, 0.2, -0.28), FUR)        # cola
-	b.add_box(Vector3(0.1, 0.5, 0.1), Vector3(0.0, 0.3, -0.38), FUR)
-	b.add_box(Vector3(0.12, 0.14, 0.7), Vector3(0.42, 0.85, 0.35), Color("3a3a40"))  # escopeta
+	# Cuerpo en capsula: cilindro con una semiesfera arriba y otra abajo.
+	b.add_cylinder(0.45, 0.45, 0.7, 8, Vector3(0, 0.45, 0), FUR)
+	b.add_sphere(0.45, 4, 8, Vector3(0, 0.45, 0), FUR)
+	b.add_sphere(0.45, 4, 8, Vector3(0, 1.15, 0), FUR)
+	b.add_pyramid(Vector3(0.22, 0.62, 0.15), Vector3(-0.2, 1.35, -0.02), FUR)  # orejas largas, pegadas
+	b.add_pyramid(Vector3(0.22, 0.62, 0.15), Vector3(0.2, 1.35, -0.02), FUR)
+	# Manos: circulos flotantes sin brazos.
+	b.add_sphere(0.14, 3, 6, Vector3(-0.68, 0.8, 0.12), FUR_LIGHT)
+	b.add_sphere(0.14, 3, 6, Vector3(0.68, 0.8, 0.12), FUR_LIGHT)
+	b.add_box(Vector3(0.12, 0.14, 0.7), Vector3(0.68, 0.72, 0.3), Color("3a3a40"))  # escopeta
 	return b
 
 static func enemy(id: String) -> LowPoly:
