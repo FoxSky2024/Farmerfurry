@@ -11,3 +11,7 @@ Un gato negro con bufanda roja cultiva, cosecha y vende en su granja, y sale por
 - Arte: todo se genera por código (modelos en `scripts/gfx/models.gd`, texturas en `ps1_textures.gd`), listo para reemplazar por arte propio.
 - Shaders: `shaders/ps1.gdshader` (vértices ajustados a rejilla, textura afín, niebla) y `shaders/crt.gdshader` (TV de tubo). F2 apaga o enciende el CRT en PC.
 - Escopeta: cartuchos infinitos, cargador de 2 y 3 s de recarga automática al vaciarlo.
+
+## Créditos
+- Gradación de color por rampas (`shaders/lut_grade.gdshader`): inspirada en [LutLight2D](https://github.com/NullTale/LutLight2D) de NullTale (MIT). Reescrita para Godot como rampa de luminosidad sobre la vista del mundo.
+- Fuente pixelada: generada con `tools/gen_font.py` (sin dependencias de terceros). Iconos: mapas de bits en `scripts/ui/ui.gd`.

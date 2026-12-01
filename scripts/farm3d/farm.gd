@@ -267,7 +267,7 @@ func _interact(target: Dictionary) -> void:
 			var before: int = GameState.state["money"]
 			GameState.state = Economy.sell_all(GameState.state)
 			var gained: int = GameState.state["money"] - before
-			hud.toast("Vendiste todo por $%d" % gained if gained > 0 else "No tienes nada que vender", 1.6)
+			hud.toast("Vendiste todo por %d monedas" % gained if gained > 0 else "No tienes nada que vender", 1.6)
 			_save_and_refresh()
 		"chest":
 			_open_shop()
@@ -312,7 +312,7 @@ func _cycle_seed() -> void:
 
 func _update_seed_label() -> void:
 	var n: int = GameState.state["seeds"].get(selected_seed, 0)
-	hud.set_seed_label("Semilla: %s ×%d" % [GameData.get_crop(selected_seed).get("name", selected_seed), n])
+	hud.set_seed_label("Semilla: %s x%d" % [GameData.get_crop(selected_seed).get("name", selected_seed), n])
 
 # ---------------------------------------------------------------- luces colocables
 func _load_lamps() -> void:

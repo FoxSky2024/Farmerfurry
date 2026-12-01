@@ -59,3 +59,7 @@ func test_cat_body_is_a_capsule_with_floating_hands() -> void:
 	var b: AABB = cat.bounds()
 	assert_true(b.size.x < 1.7, "ancho razonable %.2f" % b.size.x)
 	assert_true(b.position.z > -0.7, "sin cola trasera (z min %.2f)" % b.position.z)
+
+func test_lut_grade_shader_loads() -> void:
+	var sh: Shader = load("res://shaders/lut_grade.gdshader")
+	assert_true(sh != null and sh.code.contains("grades"), "shader de gradacion")

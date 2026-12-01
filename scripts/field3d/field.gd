@@ -79,7 +79,7 @@ func _ready() -> void:
 	hud.set_ammo(player.ammo, 0.0)
 	_refresh_hud()
 	var ex: Dictionary = st["expedition"]
-	hud.toast("Campo %d de %d — %s" % [ex["field"] + 1, Expedition.FIELDS, theme["name"]], 2.5)
+	hud.toast("Campo %d de %d - %s" % [ex["field"] + 1, Expedition.FIELDS, theme["name"]], 2.5)
 
 func tile_center(c: Vector2i) -> Vector3:
 	return Vector3((c.x + 0.5) * TILE, 0, (c.y + 0.5) * TILE)

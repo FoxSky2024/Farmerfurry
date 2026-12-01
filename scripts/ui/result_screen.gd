@@ -22,19 +22,18 @@ func _ready() -> void:
 	center.add_child(box)
 	var title := Label.new()
 	title.text = title_text
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", accent)
+	Ui.style(title, 44, accent, 6)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	for l in lines:
 		var lab := Label.new()
 		lab.text = l
-		lab.add_theme_font_size_override("font_size", 24)
+		Ui.style(lab, 22)
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(lab)
 	var b := Button.new()
 	b.text = "Volver a la granja"
 	b.custom_minimum_size = Vector2(0, 64)
-	b.add_theme_font_size_override("font_size", 26)
+	Ui.style(b, 22)
 	b.pressed.connect(func() -> void: continue_pressed.emit())
 	box.add_child(b)

@@ -1,0 +1,117 @@
+extends Node
+## Estilo de la interfaz: fuente pixelada (atlas generado por tools/gen_font.py),
+## tema con bordes de pixel e iconos dibujados a mano como mapas de bits.
+
+const FONT_S := "res://assets/fonts/pixel_s.fnt"
+const FONT_M := "res://assets/fonts/pixel_m.fnt"
+const FONT_L := "res://assets/fonts/pixel_l.fnt"
+const INK := Color("ecece4")
+const OUTLINE := Color(0.09, 0.09, 0.11)
+const RED := Color("c0392b")
+
+# Iconos 8x8. Leyenda: . vacio, r rojo, d rojo oscuro, y amarillo, o ocre, b marron,
+# w blanco, g gris, k negro, l verde, c calido (llama), n gris oscuro
+const ICONS := {
+	"heart": ["........", ".rr..rr.", "rwrrrrrr", "rrrrrrrr", ".rrrrrr.", "..rrrr..", "...rr...", "........"],
+	"heart_empty": ["........", ".nn..nn.", "nnnnnnnn", "nnnnnnnn", ".nnnnnn.", "..nnnn..", "...nn...", "........"],
+	"coin": ["..yyyy..", ".yoooyy.", "yoyyyoyy", "yoyoyoyy", "yoyyyoyy", "yoyoyoyy", ".yoooy..", "..yyyy.."],
+	"backpack": ["..oooo..", ".bbbbbb.", "bbbbbbbb", "bwbbbbwb", "bbyyybbb", "bbyoybbb", "bbbbbbbb", ".bbbbbb."],
+	"seed": ["........", "...ll...", "..lll...", "...l.l..", "..byyb..", ".byyyyb.", "..bbbb..", "........"],
+	"lantern": ["...gg...", "..g..g..", ".gccccg.", ".gcyycg.", ".gcyycg.", ".gccccg.", "..gggg..", "........"],
+	"post": ["..yyy...", ".yyyyy..", "..yyy...", "...b....", "...b....", "...b....", "...b....", "..bbb..."],
+	"shell": ["........", "..rrrr..", ".rrrrrr.", ".rrrrrr.", ".rrrrrr.", ".yyyyyy.", ".yyyyyy.", ".oooooo."],
+	"shell_empty": ["........", "..nnnn..", ".n....n.", ".n....n.", ".n....n.", ".n....n.", ".n....n.", ".nnnnnn."],
+	"fire": ["...c....", "...cc...", "..ccyc..", ".ccyycc.", ".cyyyyc.", ".cyyyyc.", "..cyyc..", "...cc..."],
+	"hand": ["..w.w...", "..w.w.w.", ".wwwwww.", ".wwwwww.", ".wwwwww.", "..wwww..", "..wwww..", "........"],
+}
+const PALETTE := {
+	"r": Color("d8402e"), "d": Color("8f2a20"), "y": Color("f2c94c"), "o": Color("b8862b"),
+	"b": Color("b07a45"), "w": Color("ecece4"), "g": Color("8c8c94"), "k": Color("1a1a20"),
+	"l": Color("6fbf4a"), "n": Color("3a3a44"), "c": Color("e8873a"),
+}
+
+var theme: Theme
+var _fonts := {}
+var _icons := {}
+
+func _ready() -> void:
+	theme = _make_theme()
+	get_tree().root.theme = theme
+
+func font(size_key: String = "s") -> Font:
+	if not _fonts.has(size_key):
+		var path := FONT_S if size_key == "s" else (FONT_M if size_key == "m" else FONT_L)
+		var f := FontFile.new()
+		f.load_bitmap_font(path)
+		_fonts[size_key] = f
+	return _fonts[size_key]
+
+## Letra mas cercana a un tamano en pixeles: s (22 px), m (33 px) o l (66 px).
+func key_for_size(px: int) -> String:
+	return "s" if px <= 26 else ("m" if px <= 44 else "l")
+
+## Aplica la fuente pixelada a un Label/Button segun el tamano pedido.
+func style(c: Control, px: int = 22, color: Color = INK, outline := 0) -> void:
+	var key := key_for_size(px)
+	c.add_theme_font_override("font", font(key))
+	c.add_theme_font_size_override("font_size", 22 if key == "s" else (33 if key == "m" else 66))
+	c.add_theme_color_override("font_color", color)
+	if outline > 0:
+		c.add_theme_color_override("font_outline_color", OUTLINE)
+		c.add_theme_constant_override("outline_size", outline)
+
+## Textura nitida del icono (8x8 ampliado por factor entero).
+func icon(name: String, factor := 3) -> Texture2D:
+	var key := "%s@%d" % [name, factor]
+	if _icons.has(key):
+		return _icons[key]
+	var rows: Array = ICONS[name]
+	var img := Image.create(8 * factor, 8 * factor, false, Image.FORMAT_RGBA8)
+	for y in 8:
+		for x in 8:
+			var ch: String = rows[y][x]
+			if ch == ".":
+				continue
+			var col: Color = PALETTE[ch]
+			for dy in factor:
+				for dx in factor:
+					img.set_pixel(x * factor + dx, y * factor + dy, col)
+	var tex := ImageTexture.create_from_image(img)
+	_icons[key] = tex
+	return tex
+
+func icon_rect(name: String, factor := 3) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = icon(name, factor)
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.size = Vector2(8 * factor, 8 * factor)
+	return r
+
+func _box(bg: Color, border: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(3)
+	s.set_corner_radius_all(0)
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 8
+	s.content_margin_bottom = 8
+	return s
+
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font = font("s")
+	t.default_font_size = 22
+	t.set_stylebox("normal", "Button", _box(Color(0.12, 0.12, 0.15, 0.92), Color("8f2a20")))
+	t.set_stylebox("hover", "Button", _box(Color(0.18, 0.16, 0.18, 0.95), RED))
+	t.set_stylebox("pressed", "Button", _box(Color(0.30, 0.12, 0.10, 0.98), Color("f2c94c")))
+	t.set_stylebox("disabled", "Button", _box(Color(0.1, 0.1, 0.12, 0.7), Color(0.25, 0.25, 0.3)))
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_color("font_color", "Button", INK)
+	t.set_color("font_pressed_color", "Button", Color("f2c94c"))
+	t.set_color("font_disabled_color", "Button", Color(0.45, 0.45, 0.5))
+	t.set_color("font_color", "Label", INK)
+	t.set_stylebox("panel", "PanelContainer", _box(Color(0.08, 0.08, 0.1, 0.9), Color("8f2a20")))
+	return t

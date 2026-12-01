@@ -7,55 +7,70 @@ const ActionButton = preload("res://scripts/ui/action_button.gd")
 signal seed_cycle_pressed
 
 var _seed_button: Button
-## Corazones de vida en pixel art.
+## Corazones de vida con iconos de pixel.
 class Hearts extends Control:
 	var hp := 5
 	var max_hp := 5
-	const HEART := ["01100110", "11111111", "11111111", "11111111", "01111110", "00111100", "00011000"]
 
 	func _draw() -> void:
 		for i in max_hp:
-			var full := i < hp
-			for y in HEART.size():
-				for x in 8:
-					if HEART[y][x] == "1":
-						var c := Color("c0392b") if full else Color(0.2, 0.18, 0.2, 0.8)
-						draw_rect(Rect2(i * 34 + x * 3, y * 3, 3, 3), c)
+			draw_texture(Ui.icon("heart" if i < hp else "heart_empty", 4), Vector2(i * 38, 0))
 
 var _hearts: Hearts
 var _backpack: Label
 var _stats: Label
+var _pips: Array[TextureRect] = []
+var _reload: Label
 var _prompt: Label
 var _toast: Label
 var _toast_time := 0.0
 var _shoot: Control
-var _ammo: Label
+var _ammo: Control
 var _place: Control
 
 func _ready() -> void:
 	layer = 10
 	add_child(VirtualJoystick.new())
-	add_child(_button("interact", "Usar", Vector2(1010, 620), 46.0))
-	_shoot = _button("shoot", "Fuego", Vector2(1150, 570), 62.0)
+	add_child(_button("interact", "hand", Vector2(1010, 620), 46.0))
+	_shoot = _button("shoot", "fire", Vector2(1150, 570), 62.0)
 	add_child(_shoot)
-	add_child(_button("lamp", "Lámpara", Vector2(890, 640), 42.0))
-	_place = _button("place_light", "Poner luz", Vector2(780, 650), 38.0)
+	add_child(_button("lamp", "lantern", Vector2(890, 640), 42.0))
+	_place = _button("place_light", "post", Vector2(780, 650), 38.0)
 	add_child(_place)
 
-	_stats = _label(Vector2(20, 14), 24)
+	var coin := Ui.icon_rect("coin", 4)
+	coin.position = Vector2(20, 12)
+	add_child(coin)
+	_stats = _label(Vector2(60, 4), 33)
 	_hearts = Hearts.new()
 	_hearts.position = Vector2(22, 54)
 	_hearts.visible = false
 	add_child(_hearts)
-	_backpack = _label(Vector2(20, 82), 20)
-	_ammo = _label(Vector2(760, 40), 24)
+	var bag := Ui.icon_rect("backpack", 4)
+	bag.position = Vector2(20, 92)
+	add_child(bag)
+	_backpack = _label(Vector2(60, 88), 22)
+	_ammo = Control.new()
+	_ammo.position = Vector2(700, 24)
+	add_child(_ammo)
+	for i in 2:
+		var pip := Ui.icon_rect("shell", 5)
+		pip.position = Vector2(i * 48, 0)
+		_ammo.add_child(pip)
+		_pips.append(pip)
+	_reload = Label.new()
+	_reload.position = Vector2(110, 6)
+	Ui.style(_reload, 22, Color("f2c94c"), 6)
+	_ammo.add_child(_reload)
 	_prompt = _label(Vector2(0, 640), 22)
 	_prompt.size = Vector2(1280, 40)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_seed_button = Button.new()
-	_seed_button.position = Vector2(1000, 12)
-	_seed_button.custom_minimum_size = Vector2(260, 52)
-	_seed_button.add_theme_font_size_override("font_size", 20)
+	_seed_button.position = Vector2(900, 12)
+	_seed_button.custom_minimum_size = Vector2(360, 52)
+	_seed_button.icon = Ui.icon("seed", 3)
+	_seed_button.expand_icon = false
+	Ui.style(_seed_button, 22)
 	_seed_button.pressed.connect(func() -> void: seed_cycle_pressed.emit())
 	add_child(_seed_button)
 
@@ -67,7 +82,7 @@ func _ready() -> void:
 func _button(action: String, text: String, c: Vector2, r: float) -> Control:
 	var b: Control = ActionButton.new()
 	b.action = action
-	b.label = text
+	b.icon_name = text
 	b.center = c
 	b.radius = r
 	return b
@@ -75,23 +90,20 @@ func _button(action: String, text: String, c: Vector2, r: float) -> Control:
 func _label(pos: Vector2, font_size: int) -> Label:
 	var l := Label.new()
 	l.position = pos
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_outline_color", Color(0.09, 0.09, 0.11))
-	l.add_theme_constant_override("outline_size", 6)
+	Ui.style(l, font_size, Ui.INK, 6)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	return l
 
 ## El juego no muestra el dia: el paso del tiempo se ve en el cielo.
 func set_stats(_day: int, money: int) -> void:
-	_stats.text = "$%d" % money
+	_stats.text = "%d" % money
 
 ## Cargador de dos cartuchos; mientras recarga muestra los segundos que faltan.
 func set_ammo(loaded: int, reload_left: float) -> void:
-	var pips := ""
-	for i in 2:
-		pips += "● " if i < loaded else "○ "
-	_ammo.text = pips + ("  recargando %.1f" % reload_left if reload_left > 0.0 else "")
+	for i in _pips.size():
+		_pips[i].texture = Ui.icon("shell" if i < loaded else "shell_empty", 5)
+	_reload.text = "%.1f s" % reload_left if reload_left > 0.0 else ""
 
 func set_seed_label(text: String) -> void:
 	_seed_button.text = text

@@ -28,6 +28,9 @@ func _ready() -> void:
 	container.stretch_shrink = SHRINK
 	container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grade := ShaderMaterial.new()
+	grade.shader = preload("res://shaders/lut_grade.gdshader")
+	container.material = grade
 	add_child(container)
 	viewport = SubViewport.new()
 	viewport.own_world_3d = true

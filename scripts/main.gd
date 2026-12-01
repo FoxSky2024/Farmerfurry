@@ -59,7 +59,7 @@ func _loot_lines(pack: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for id in pack:
 		var nm: String = GameData.items().get(id, GameData.crops().get(id, {})).get("name", id)
-		out.append("%s ×%d" % [nm, pack[id]])
+		out.append("%s x%d" % [nm, pack[id]])
 	return out
 
 func _finish(survived: bool) -> void:
@@ -71,7 +71,7 @@ func _finish(survived: bool) -> void:
 		screen.lines = _loot_lines(pack) if not pack.is_empty() else ["Volviste con las manos vacías"]
 		GameState.state = Expedition.finish_survived(GameState.state)
 	else:
-		screen.title_text = "Te desmayaste…"
+		screen.title_text = "Te desmayaste..."
 		var lost: Array[String] = ["Perdiste la mochila:"]
 		lost.append_array(_loot_lines(pack) if not pack.is_empty() else ["(estaba vacía)"] as Array[String])
 		screen.lines = lost

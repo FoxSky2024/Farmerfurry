@@ -3,7 +3,7 @@ extends Control
 ## cada boton recuerda el dedo que lo pulso.
 
 var action := ""
-var label := ""
+var icon_name := ""
 var radius := 50.0
 var center := Vector2.ZERO
 var _finger := -1
@@ -29,6 +29,6 @@ func _draw() -> void:
 	var down := _finger != -1
 	draw_circle(center, radius, Color(0.09, 0.09, 0.11, 0.55 if not down else 0.8))
 	draw_arc(center, radius, 0.0, TAU, 40, Color(0.75, 0.22, 0.17, 0.9), 4.0)
-	var font := ThemeDB.fallback_font
-	var size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
-	draw_string(font, center + Vector2(-size.x / 2.0, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.93, 0.93, 0.89))
+	var f := 6 if radius >= 55.0 else (5 if radius >= 44.0 else 4)
+	var tex: Texture2D = Ui.icon(icon_name, f)
+	draw_texture(tex, center - tex.get_size() / 2.0)

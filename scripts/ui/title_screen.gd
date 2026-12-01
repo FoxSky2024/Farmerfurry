@@ -40,10 +40,10 @@ func _ready() -> void:
 
 	var title := Label.new()
 	title.text = "MicroFarmer"
-	title.add_theme_font_size_override("font_size", 84)
-	title.add_theme_color_override("font_color", Color("ecece4"))
-	title.add_theme_color_override("font_outline_color", Color("c0392b"))
-	title.add_theme_constant_override("outline_size", 14)
+	Ui.style(title, 66, Color("ecece4"), 0)
+	title.add_theme_color_override("font_shadow_color", Color("c0392b"))
+	title.add_theme_constant_override("shadow_offset_x", 6)
+	title.add_theme_constant_override("shadow_offset_y", 6)
 	title.position = Vector2(0, 30)
 	title.size = Vector2(1280, 110)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -51,7 +51,7 @@ func _ready() -> void:
 
 	var sub := Label.new()
 	sub.text = "cultiva de día, sobrevive de campo en campo"
-	sub.add_theme_font_size_override("font_size", 26)
+	Ui.style(sub, 22)
 	sub.position = Vector2(0, 150)
 	sub.size = Vector2(1280, 40)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -67,9 +67,9 @@ func _ready() -> void:
 	box.add_child(_button("Nueva partida", _new_game))
 	var crt_btn := Button.new()
 	crt_btn.text = _crt_label()
-	crt_btn.position = Vector2(1000, 24)
-	crt_btn.custom_minimum_size = Vector2(240, 44)
-	crt_btn.add_theme_font_size_override("font_size", 20)
+	crt_btn.position = Vector2(940, 24)
+	crt_btn.custom_minimum_size = Vector2(300, 44)
+	Ui.style(crt_btn, 22)
 	crt_btn.pressed.connect(_toggle_crt.bind(crt_btn))
 	add_child(crt_btn)
 
@@ -84,7 +84,7 @@ func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(320, 56)
-	b.add_theme_font_size_override("font_size", 24)
+	Ui.style(b, 22)
 	b.pressed.connect(action)
 	return b
 

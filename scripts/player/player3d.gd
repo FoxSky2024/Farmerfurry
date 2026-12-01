@@ -147,7 +147,7 @@ func _try_shoot(aim: Vector2) -> void:
 	shot.emit(global_position + Vector3(0, 1.0, 0) + Vector3(aim.x, 0, aim.y) * 1.1, dirs)
 	if ammo <= 0:
 		_reload_t = ShotgunLogic.RELOAD_TIME
-		message.emit("Recargando…")
+		message.emit("Recargando...")
 	ammo_changed.emit(ammo, _reload_t)
 
 func take_hit(damage: int, from: Vector3) -> void:
