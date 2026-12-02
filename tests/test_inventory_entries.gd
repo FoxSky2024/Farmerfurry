@@ -1,6 +1,6 @@
 extends "res://tests/test_base.gd"
 
-const Inv = preload("res://scripts/ui/inventory.gd")
+const Inv = preload("res://scripts/farm/placement.gd")
 
 func test_entries_list_items_and_seeds() -> void:
 	var s := {"inventory": {"wood": 2, "hive": 1}, "seeds": {"carrot": 3, "wheat": 0}}

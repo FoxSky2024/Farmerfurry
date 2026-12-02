@@ -4,7 +4,6 @@ extends CanvasLayer
 ## Se cierra con el boton X o con el boton de mochila (la granja la abre y cierra).
 
 const Placement = preload("res://scripts/farm/placement.gd")
-const GameData = preload("res://scripts/core/game_data.gd")
 
 signal dropped(item_id: String)
 signal closed
@@ -14,7 +13,6 @@ const ROWS := 4
 const SLOT := 70
 const GAP := 6
 const ORIGIN := Vector2(36, 110)
-const NAMES := {"herb": "Hierba", "stone": "Piedra", "wood": "Madera", "hive": "Panal"}
 
 var _panel: Panel
 var _slots: Array = []       # {rect, item, seed, count}
@@ -24,25 +22,6 @@ var _ghost: TextureRect
 var _info: Label
 var _put_btn: Button
 var _drop_btn: Button
-
-## Lista de huecos: objetos de la mochila y despues las semillas.
-static func entries(state: Dictionary) -> Array:
-	var out: Array = []
-	for id in Placement.item_list(state["inventory"]):
-		out.append({"item": id, "seed": "", "count": state["inventory"][id]})
-	var seeds: Dictionary = state.get("seeds", {})
-	var ids := seeds.keys()
-	ids.sort()
-	for id in ids:
-		if seeds[id] > 0:
-			out.append({"item": "", "seed": id, "count": seeds[id]})
-	return out
-
-static func label_for(e: Dictionary) -> String:
-	if e["seed"] != "":
-		return "Semillas de " + String(GameData.get_crop(e["seed"]).get("name", e["seed"]))
-	var id: String = e["item"]
-	return NAMES.get(id, String(GameData.get_crop(id).get("name", id)))
 
 func _ready() -> void:
 	layer = 15
@@ -111,7 +90,7 @@ func refresh() -> void:
 		if c.has_meta("slot"):
 			c.queue_free()
 	_slots.clear()
-	var list := entries(GameState.state)
+	var list := Placement.entries(GameState.state)
 	if _selected >= list.size():
 		_selected = -1
 	for i in COLS * ROWS:
@@ -149,7 +128,7 @@ func _update_info() -> void:
 	if e.is_empty():
 		_info.text = "Toca un objeto" if not _slots.is_empty() and _slots[0]["entry"].size() > 0 else "La mochila esta vacia"
 	else:
-		_info.text = "%s  x%d" % [label_for(e), e["count"]]
+		_info.text = "%s  x%d" % [Placement.label_for(e), e["count"]]
 
 func _selected_entry() -> Dictionary:
 	if _selected < 0 or _selected >= _slots.size():

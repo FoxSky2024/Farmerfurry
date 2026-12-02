@@ -53,3 +53,25 @@ static func pickup_hive(state: Dictionary, index: int) -> Dictionary:
 	s["hives"].remove_at(index)
 	s["inventory"]["hive"] = s["inventory"].get("hive", 0) + 1
 	return s
+
+const NAMES := {"herb": "Hierba", "stone": "Piedra", "wood": "Madera", "hive": "Panal"}
+
+## Lista de huecos: objetos de la mochila y despues las semillas.
+static func entries(state: Dictionary) -> Array:
+	var out: Array = []
+	for id in item_list(state["inventory"]):
+		out.append({"item": id, "seed": "", "count": state["inventory"][id]})
+	var seeds: Dictionary = state.get("seeds", {})
+	var ids := seeds.keys()
+	ids.sort()
+	for id in ids:
+		if seeds[id] > 0:
+			out.append({"item": "", "seed": id, "count": seeds[id]})
+	return out
+
+static func label_for(e: Dictionary) -> String:
+	if e["seed"] != "":
+		return "Semillas de " + String(GameData.get_crop(e["seed"]).get("name", e["seed"]))
+	var id: String = e["item"]
+	return NAMES.get(id, String(GameData.get_crop(id).get("name", id)))
+
