@@ -45,13 +45,16 @@ static func cat() -> LowPoly:
 	b.add_cylinder(0.3, 0.3, 0.5, 6, Vector3(0, 0.3, 0), FUR)
 	b.add_sphere(0.3, 3, 6, Vector3(0, 0.3, 0), FUR)
 	b.add_sphere(0.3, 3, 6, Vector3(0, 0.8, 0), FUR)
-	# Cabeza grande y orejas largas, pegadas a ella.
-	b.add_sphere(0.5, 4, 8, Vector3(0, 1.15, 0), FUR)
-	b.add_pyramid(Vector3(0.22, 0.62, 0.15), Vector3(-0.2, 1.5, -0.02), FUR)
-	b.add_pyramid(Vector3(0.22, 0.62, 0.15), Vector3(0.2, 1.5, -0.02), FUR)
-	# Manos: circulos flotantes sin brazos.
-	b.add_sphere(0.14, 3, 6, Vector3(-0.55, 0.65, 0.12), FUR_LIGHT)
-	b.add_sphere(0.14, 3, 6, Vector3(0.55, 0.65, 0.12), FUR_LIGHT)
+	# Cabeza pequena y orejas largas, pegadas a ella.
+	b.add_sphere(0.38, 4, 8, Vector3(0, 1.08, 0), FUR)
+	b.add_pyramid(Vector3(0.18, 0.56, 0.13), Vector3(-0.15, 1.34, -0.02), FUR)
+	b.add_pyramid(Vector3(0.18, 0.56, 0.13), Vector3(0.15, 1.34, -0.02), FUR)
+	return b
+
+## Mano: un circulo flotante. Solo se muestra con la escopeta en la mano.
+static func hand() -> LowPoly:
+	var b := LowPoly.new()
+	b.add_sphere(0.14, 3, 6, Vector3.ZERO, FUR_LIGHT)
 	return b
 
 ## La escopeta va aparte (solo se ve cuando el jugador la saca).
@@ -219,6 +222,19 @@ static func _rot(b: LowPoly, src: LowPoly, axis: Vector3, deg: float, pos: Vecto
 static func prop(name: String) -> LowPoly:
 	var b := LowPoly.new()
 	match name:
+		"barn":
+			b.add_box(Vector3(5.0, 2.4, 4.0), Vector3.ZERO, Color("9a3b2e"))
+			b.add_prism(Vector3(5.6, 1.7, 4.6), Vector3(0, 2.4, 0), Color("4d2a24"))
+			b.add_box(Vector3(2.0, 2.0, 0.12), Vector3(0, 0.0, 2.03), Color("f0e6d0"))    # marco claro
+			b.add_box(Vector3(1.7, 1.8, 0.14), Vector3(0, 0.0, 2.05), WOOD_DARK)          # portón
+			b.add_box(Vector3(0.14, 1.8, 0.16), Vector3(0, 0.0, 2.07), Color("f0e6d0"))   # unión de hojas
+			b.add_box(Vector3(0.9, 0.7, 0.1), Vector3(0, 2.5, 2.05), Color("e9d27a"))     # ventana del henil
+		"grass_tall":
+			var blade2 := LowPoly.new()
+			blade2.add_pyramid(Vector3(0.16, 1.0, 0.05), Vector3.ZERO, Color("4f9a34"))
+			for i in 6:
+				var lean2 := Basis(Vector3.UP, deg_to_rad(i * 61.0)) * Basis(Vector3.RIGHT, deg_to_rad(8 + i * 3))
+				b.merge(blade2, Transform3D(lean2, Vector3(cos(i * 1.7) * 0.14, 0, sin(i * 1.7) * 0.14)))
 		"house":
 			b.add_box(Vector3(4.0, 2.2, 3.4), Vector3.ZERO, Color("b08a5a"))
 			b.add_prism(Vector3(4.6, 1.5, 4.0), Vector3(0, 2.2, 0), Color("8c3b2e"))
@@ -298,7 +314,7 @@ static func prop(name: String) -> LowPoly:
 			b.merge(lantern(), Transform3D(Basis.IDENTITY, Vector3(0, 2.0, 0)))
 		"well":
 			b.add_cylinder(0.95, 0.9, 0.75, 8, Vector3.ZERO, STONE)
-			b.add_cylinder(0.62, 0.62, 0.02, 8, Vector3(0, 0.74, 0), Color("22303a"))
+			b.add_cylinder(0.62, 0.62, 0.02, 8, Vector3(0, 0.84, 0), Color("22303a"))
 			b.add_box(Vector3(0.12, 1.5, 0.12), Vector3(-0.85, 0.7, 0), WOOD_DARK)
 			b.add_box(Vector3(0.12, 1.5, 0.12), Vector3(0.85, 0.7, 0), WOOD_DARK)
 			b.add_prism(Vector3(2.0, 0.5, 1.3), Vector3(0, 2.15, 0), Color("8c3b2e"))

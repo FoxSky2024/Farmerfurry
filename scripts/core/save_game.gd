@@ -8,24 +8,21 @@ const PLOT_COUNT := 24
 static func empty_plot() -> Dictionary:
 	return {"state": "empty", "crop": "", "age": 0, "watered": false}
 
-## La granja empieza con trigo ya maduro en todas las parcelas.
-static func wheat_plot() -> Dictionary:
-	return {"state": "ready", "crop": "wheat", "age": 3, "watered": false}
-
 static func default_state() -> Dictionary:
 	var plots: Array = []
 	for i in PLOT_COUNT:
-		plots.append(wheat_plot())
+		plots.append(empty_plot())
 	return {
 		"day": 1,
-		"clock": 0.3,
+		"clock": 0.02,
+		"tool": "hoe",
+		"removed": [],
 		"lamps": [[26.4, 9.2], [7.2, 3.4]],
 		"money": 0,
 		"seeds": {"wheat": 2, "carrot": 3},
 		"plots": plots,
 		"inventory": {},
 		"shotgun_level": 1,
-		"expedition": {},
 	}
 
 static func serialize(state: Dictionary) -> String:
@@ -42,8 +39,8 @@ static func parse(text: String) -> Dictionary:
 		merged[k] = loaded[k]
 	# Guardados de la version 2D: los cartuchos ya no existen.
 	merged.erase("shells")
-	if merged["expedition"] is Dictionary:
-		merged["expedition"].erase("shells")
+	merged.erase("expedition")
+	merged["clock"] = 0.02   # siempre de noche
 	return merged
 
 ## Escribe a un archivo temporal y lo renombra, para no dejar un guardado a medias.

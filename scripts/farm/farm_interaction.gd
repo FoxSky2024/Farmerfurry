@@ -5,7 +5,7 @@ extends RefCounted
 const CropLogic = preload("res://scripts/farm/crop_logic.gd")
 const GameData = preload("res://scripts/core/game_data.gd")
 
-static func act(state: Dictionary, plot_index: int, crop_id: String) -> Dictionary:
+static func act(state: Dictionary, plot_index: int, crop_id: String, tool: String = "hoe") -> Dictionary:
 	var s := state.duplicate(true)
 	var plots: Array = s["plots"]
 	if plot_index < 0 or plot_index >= plots.size():
@@ -13,6 +13,8 @@ static func act(state: Dictionary, plot_index: int, crop_id: String) -> Dictiona
 	var plot: Dictionary = plots[plot_index]
 	match plot["state"]:
 		"empty":
+			if tool != "hoe":
+				return {"state": s, "message": "Necesitas la azada"}
 			plots[plot_index] = CropLogic.till(plot)
 			return {"state": s, "message": "Tierra labrada"}
 		"tilled":

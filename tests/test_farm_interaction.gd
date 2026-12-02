@@ -48,3 +48,10 @@ func test_act_does_not_mutate_input_state() -> void:
 	var s := _state()
 	FarmInteraction.act(s, 0, "carrot")
 	assert_eq(s, _state(), "original intacto")
+
+func test_only_the_hoe_tills_the_ground() -> void:
+	var r := FarmInteraction.act(_state(), 0, "carrot", "axe")
+	assert_eq(r["state"]["plots"][0]["state"], "empty", "con el hacha no se labra")
+	assert_true(r["message"] != "", "avisa que falta la azada")
+	var ok := FarmInteraction.act(_state(), 0, "carrot", "hoe")
+	assert_eq(ok["state"]["plots"][0]["state"], "tilled", "con la azada si")

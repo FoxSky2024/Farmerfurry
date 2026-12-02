@@ -12,7 +12,9 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 1:
 		farm.view.fixed_time = float(args[1])
-	farm.player.position = farm.tile_center(5, 6)
+	farm.player.position = farm.tile_center(3, 5)
+	if args.size() > 3:
+		farm.player.toggle_gun()
 	farm.player.facing = Vector2(0, -1)
 	if args.size() > 2:
 		Input.action_press("lamp")

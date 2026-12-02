@@ -26,6 +26,7 @@ var _toast: Label
 var _toast_time := 0.0
 var _shoot: Control
 var _ammo: Control
+var _tool_icon: TextureRect
 var _place: Control
 var _equip: Control
 
@@ -38,7 +39,7 @@ func _ready() -> void:
 	add_child(_button("lamp", "lantern", Vector2(1105, 500), 38.0))
 	_place = _button("place_light", "post", Vector2(980, 650), 38.0)
 	add_child(_place)
-	_equip = _button("equip", "gun", Vector2(980, 650), 38.0)
+	_equip = _button("equip", "gun", Vector2(880, 655), 38.0)
 	add_child(_equip)
 
 	var coin := Ui.icon_rect("coin", 4)
@@ -77,6 +78,13 @@ func _ready() -> void:
 	Ui.style(_seed_button, 22)
 	_seed_button.pressed.connect(func() -> void: seed_cycle_pressed.emit())
 	add_child(_seed_button)
+	var frame := Panel.new()
+	frame.position = Vector2(1130, 76)
+	frame.size = Vector2(130, 56)
+	add_child(frame)
+	_tool_icon = Ui.icon_rect("hoe", 4)
+	_tool_icon.position = Vector2(1130 + 53, 76 + 16)
+	add_child(_tool_icon)
 
 	_toast = _label(Vector2(0, 90), 26)
 	_toast.size = Vector2(1280, 40)
@@ -123,6 +131,12 @@ func set_backpack(text: String) -> void:
 	_backpack.text = text
 
 ## Aviso de lo que hara el boton Usar: solo un icono, sin texto ("" lo oculta).
+## Herramienta en mano: icono en un recuadro bajo la semilla.
+func set_tool(tool: String) -> void:
+	if _tool_icon == null:
+		return
+	_tool_icon.texture = Ui.icon(tool, 4)
+
 func set_prompt(icon_name: String) -> void:
 	_prompt_icon.visible = icon_name != ""
 	if icon_name != "":
@@ -130,10 +144,10 @@ func set_prompt(icon_name: String) -> void:
 
 func set_combat_visible(on: bool) -> void:
 	_shoot.visible = on
-	_place.visible = not on
+	_place.visible = true
 	_equip.visible = on
 	_ammo.visible = on
-	_seed_button.visible = not on
+	_seed_button.visible = true
 
 func toast(text: String, seconds: float = 2.0) -> void:
 	_toast.text = text

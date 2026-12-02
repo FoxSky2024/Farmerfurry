@@ -24,11 +24,20 @@ func test_default_has_day_1_and_money_0() -> void:
 	assert_eq(s["day"], 1, "dia")
 	assert_eq(s["money"], 0, "dinero")
 
-func test_default_farm_starts_with_ripe_wheat_in_24_plots() -> void:
+func test_default_farm_starts_without_any_field() -> void:
 	var s := SaveGame.default_state()
-	assert_eq(s["plots"].size(), 24, "parcelas")
-	assert_eq(s["plots"][0]["state"], "ready", "estado inicial")
-	assert_eq(s["plots"][23]["crop"], "wheat", "trigo en la ultima parcela")
+	assert_eq(s["plots"].size(), 24, "huecos de parcela")
+	for p in s["plots"]:
+		assert_eq(p["state"], "empty", "sin labrar")
+	assert_eq(s["tool"], "hoe", "empieza con la azada")
+	assert_eq(s["removed"], [], "nada talado ni cortado todavia")
+
+func test_it_is_always_night_even_for_old_saves() -> void:
+	var DayCycle = load("res://scripts/world/day_cycle.gd")
+	assert_true(DayCycle.is_night(SaveGame.default_state()["clock"]), "noche por defecto")
+	var old := SaveGame.parse('{"clock": 0.5, "expedition": {"field": 1}}')
+	assert_true(DayCycle.is_night(old["clock"]), "un guardado de dia pasa a noche")
+	assert_true(not old.has("expedition"), "sin expediciones")
 
 func test_missing_keys_are_filled_from_default() -> void:
 	var back := SaveGame.parse('{"day": 9}')

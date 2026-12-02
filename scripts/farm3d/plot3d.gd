@@ -24,6 +24,15 @@ static func _mesh(key: String, builder: Callable) -> MeshInstance3D:
 func refresh(plot: Dictionary) -> void:
 	var stage := CropLogic.stage(plot)
 	var tilled: bool = plot["state"] != "empty"
+	if not tilled:   # tierra sin labrar: no hay parcela, solo suelo
+		if _bed != null:
+			_bed.queue_free()
+			_bed = null
+		if _crop != null:
+			_crop.queue_free()
+			_crop = null
+		_shown = "none"
+		return
 	var watered: bool = plot["watered"] and tilled
 	var key := "%s|%s|%d|%s" % [tilled, watered, stage, plot.get("crop", "")]
 	if key == _shown:

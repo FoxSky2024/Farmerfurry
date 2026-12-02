@@ -17,9 +17,6 @@ static func crops() -> Dictionary:
 static func enemies() -> Dictionary:
 	return _load("enemies")
 
-static func biomes() -> Dictionary:
-	return _load("biomes")
-
 static func items() -> Dictionary:
 	return _load("items")
 

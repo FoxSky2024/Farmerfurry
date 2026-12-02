@@ -47,6 +47,11 @@ const MENU_ICONS := {
 const GUN_ICON := {
 	"gun": ["........", "........", "........", "bbgggggg", "bbgggggg", ".bbk.....", "..bk....", "........"],
 }
+const TOOL_ICONS := {
+	"sickle": ["..ggg...", ".g...g..", "g.....g.", "......g.", "..b..g..", "...bg...", "....b...", "...b...."],
+	"pickaxe": ["..gggg..", ".g..b.g.", "g...b..g", "....b...", "....b...", "....b...", "....b...", "....b..."],
+	"axe": ["...ggg..", "..gggg..", "..ggbg..", "...gb...", "...b....", "...b....", "...b....", "...b...."],
+}
 const PALETTE := {
 	"r": Color("d8402e"), "d": Color("8f2a20"), "y": Color("f2c94c"), "o": Color("b8862b"),
 	"b": Color("b07a45"), "w": Color("ecece4"), "g": Color("8c8c94"), "k": Color("1a1a20"),
@@ -84,18 +89,18 @@ func style(c: Control, px: int = 22, color: Color = INK, outline := 0) -> void:
 		c.add_theme_constant_override("outline_size", outline)
 
 ## Textura nitida del icono (8x8 ampliado por factor entero).
-func icon(name: String, factor := 3) -> Texture2D:
-	var key := "%s@%d" % [name, factor]
+func icon(name: String, factor := 3, mono := false, tint: Color = INK) -> Texture2D:
+	var key := "%s@%d@%s" % [name, factor, tint.to_html() if mono else ""]
 	if _icons.has(key):
 		return _icons[key]
-	var rows: Array = ICONS[name] if ICONS.has(name) else (CROP_ICONS[name] if CROP_ICONS.has(name) else (MENU_ICONS[name] if MENU_ICONS.has(name) else GUN_ICON[name]))
+	var rows: Array = ICONS[name] if ICONS.has(name) else (CROP_ICONS[name] if CROP_ICONS.has(name) else (MENU_ICONS[name] if MENU_ICONS.has(name) else (TOOL_ICONS[name] if TOOL_ICONS.has(name) else GUN_ICON[name])))
 	var img := Image.create(8 * factor, 8 * factor, false, Image.FORMAT_RGBA8)
 	for y in 8:
 		for x in 8:
 			var ch: String = rows[y][x]
 			if ch == ".":
 				continue
-			var col: Color = PALETTE[ch]
+			var col: Color = tint if mono else PALETTE[ch]
 			for dy in factor:
 				for dx in factor:
 					img.set_pixel(x * factor + dx, y * factor + dy, col)
@@ -103,9 +108,18 @@ func icon(name: String, factor := 3) -> Texture2D:
 	_icons[key] = tex
 	return tex
 
-func icon_rect(name: String, factor := 3) -> TextureRect:
+## Icono monocromatico (una sola tinta), sin estirar: ocupa justo 8 x 8 pixeles ampliados.
+func icon_rect_mono(name: String, factor := 3, tint: Color = INK) -> TextureRect:
+	return icon_rect(name, factor, true, tint)
+
+func icon_rect(name: String, factor := 3, mono := false, tint: Color = INK) -> TextureRect:
 	var r := TextureRect.new()
-	r.texture = icon(name, factor)
+	r.texture = icon(name, factor, mono, tint)
+	r.expand_mode = TextureRect.EXPAND_KEEP_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP
+	r.custom_minimum_size = Vector2(8 * factor, 8 * factor)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.size = Vector2(8 * factor, 8 * factor)

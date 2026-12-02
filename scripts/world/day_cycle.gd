@@ -5,6 +5,8 @@ extends RefCounted
 const DAY_SECONDS := 300.0
 const START := 0.30
 
+## Por ahora el juego es siempre de noche: el reloj queda fijo poco despues de medianoche.
+const NIGHT_CLOCK := 0.02
 const NIGHT_AMBIENT := Color(0.17, 0.18, 0.28)
 const DAY_AMBIENT := Color(0.62, 0.64, 0.68)
 const NIGHT_FOG := Color(0.02, 0.03, 0.07)

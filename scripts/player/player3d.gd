@@ -41,6 +41,7 @@ var _push := Vector3.ZERO
 var _kick := 0.0
 var equipped := false
 var gun: Node3D
+var hands: Array[MeshInstance3D] = []
 var reticle: Node3D
 var _ticks: Array[MeshInstance3D] = []
 var _t := 0.0
@@ -60,6 +61,12 @@ func _ready() -> void:
 	visual = Models.node(Models.cat(), "white", Color.WHITE, false)
 	add_child(visual)
 	_material = visual.mesh.surface_get_material(0)
+	for hx in [Vector3(0.55, 0.65, 0.1), Vector3(0.5, 0.6, 0.65)]:
+		var h := Models.node(Models.hand(), "white", Color.WHITE)
+		h.position = hx
+		h.visible = false
+		visual.add_child(h)
+		hands.append(h)
 	gun = Models.node(Models.shotgun(), "white", Color.WHITE)
 	gun.position = Vector3(0.55, 0.65, 0.12)
 	gun.visible = false
@@ -98,9 +105,17 @@ static func gun_pitch(left: float, total: float) -> float:
 	var arc := sin(PI * p)
 	return -(1.1 * arc + 0.18 * sin(p * TAU * 3.0) * arc)
 
+## Golpe de herramienta: un pequeno impulso hacia delante.
+func punch() -> void:
+	var tw := create_tween()
+	tw.tween_property(visual, "position:z", 0.25, 0.06)
+	tw.tween_property(visual, "position:z", 0.0, 0.12)
+
 func toggle_gun() -> void:
 	equipped = not equipped
 	gun.visible = equipped
+	for h in hands:
+		h.visible = equipped
 	if not equipped:
 		_flash = 0.0
 
@@ -172,14 +187,14 @@ func _build_reticle() -> void:
 	mat.render_priority = 10
 	for i in 4:
 		var b := LowPoly.new()
-		b.add_box(Vector3(0.1, 0.02, 0.4), Vector3.ZERO, Color("ff5a3c"))
+		b.add_box(Vector3(0.05, 0.02, 0.16), Vector3.ZERO, Color("ff5a3c"))
 		var m := MeshInstance3D.new()
 		m.mesh = b.build(mat)
 		m.rotation.y = i * PI / 2.0
 		reticle.add_child(m)
 		_ticks.append(m)
 	var dot := LowPoly.new()
-	dot.add_box(Vector3(0.14, 0.02, 0.14), Vector3.ZERO, Color("ffffff"))
+	dot.add_box(Vector3(0.06, 0.02, 0.06), Vector3.ZERO, Color("ffffff"))
 	var dm := MeshInstance3D.new()
 	dm.mesh = dot.build(mat)
 	reticle.add_child(dm)
@@ -192,7 +207,7 @@ func _update_reticle(delta: float) -> void:
 	_kick = maxf(_kick - delta * 3.0, 0.0)
 	var a := _aim_direction()
 	reticle.position = Vector3(global_position.x + a.x * RETICLE_DIST, 0.12, global_position.z + a.y * RETICLE_DIST)
-	var open := 0.55 + 0.5 * _kick
+	var open := 0.28 + 0.3 * _kick
 	for t in _ticks:
 		t.position = Vector3.ZERO
 		t.position = (Vector3.FORWARD * open).rotated(Vector3.UP, t.rotation.y)

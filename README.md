@@ -15,3 +15,6 @@ Un gato negro con bufanda roja cultiva, cosecha y vende en su granja, y sale por
 ## Créditos
 - Gradación de color por rampas (`shaders/lut_grade.gdshader`): inspirada en [LutLight2D](https://github.com/NullTale/LutLight2D) de NullTale (MIT). Reescrita para Godot como rampa de luminosidad sobre la vista del mundo.
 - Fuente pixelada: generada con `tools/gen_font.py` (sin dependencias de terceros). Iconos: mapas de bits en `scripts/ui/ui.gd`.
+
+## Estado actual
+Solo existe la granja (siempre de noche). Herramientas en el granero: azada (arar), hoz (pasto), pico (rocas), hacha (árboles). Las expediciones y monstruos se quitaron por ahora.
