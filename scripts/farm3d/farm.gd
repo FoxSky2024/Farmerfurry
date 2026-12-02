@@ -25,6 +25,10 @@ const Growth = preload("res://scripts/farm/growth.gd")
 const Placement = preload("res://scripts/farm/placement.gd")
 const Rain3D = preload("res://scripts/farm3d/rain3d.gd")
 const Bees3D = preload("res://scripts/farm3d/bees3d.gd")
+const PlotGrid = preload("res://scripts/farm/plot_grid.gd")
+const CrowLogic = preload("res://scripts/farm/crows.gd")
+const Crow3D = preload("res://scripts/farm3d/crow3d.gd")
+const Fireflies3D = preload("res://scripts/farm3d/fireflies3d.gd")
 const InventoryUI = preload("res://scripts/ui/inventory.gd")
 const FLOOR_TOP := 0.06
 const PATH_TOP := 0.05
@@ -32,9 +36,7 @@ const PATH_TOP := 0.05
 const TILE := 2.0
 const FARM_W := 14
 const FARM_H := 10
-const PLOT_COLS := 6
-const PLOT_ROWS := 4
-const PLOT_ORIGIN := Vector2i(4, 3)
+const SENDERO := Rect2(4.6, 7.0, 3.0, 9.4)   # el sendero de piedras no se puede arar
 const FOG := Color("a9b7b2")
 
 var view: Control
@@ -42,6 +44,11 @@ var world: Node3D
 var player: CharacterBody3D
 var hud: CanvasLayer
 var plot_nodes: Array = []
+var _solids: Array[Rect2] = []
+var _centers: Array = []
+var _crows: Array = []
+var _crow_wait := 40.0
+var _crow_rng := RandomNumberGenerator.new()
 var resources: Resources3D
 var selected_seed := "carrot"
 var _target: Dictionary = {}
@@ -53,6 +60,7 @@ var weather: Weather
 var _rain: Node3D
 var _flash := 0.0
 var _growth_acc := 0.0
+var _flies: Node3D
 var _inventory: Node
 var _hive_nodes: Array = []   # {node, index}
 
@@ -61,12 +69,15 @@ func _ready() -> void:
 	view = GameView.new()
 	add_child(view)
 	world = view.world
-	view.set_fog(FOG, 16.0, 44.0)
+	view.set_fog(FOG, 16.0, 28.0)
+	_centers.resize(PlotGrid.COLS * PlotGrid.ROWS)
+	_centers.fill(Vector2(-99, -99))
+	_crow_rng.randomize()
 	_build_ground()
 	_build_fence()
 	_build_props()
-	_build_plots()
 	_build_details()
+	_build_plots()
 	resources = Resources3D.new()
 	resources.build(world, GameState.state["removed"], FLOOR_TOP)
 	var rng := RandomNumberGenerator.new()
@@ -75,6 +86,9 @@ func _ready() -> void:
 	_rain = Rain3D.new()
 	world.add_child(_rain)
 	_load_placed()
+	var flies := Fireflies3D.new()
+	world.add_child(flies)
+	_flies = flies
 
 	player = Player3D.new()
 	player.position = Vector3(17, 0, 17)
@@ -85,6 +99,7 @@ func _ready() -> void:
 	world.add_child(cam)
 	cam.snap()
 	_rain.follow = player
+	_flies.follow = player
 
 	var hl := LowPoly.new()
 	for s in [[Vector3(2.0, 0.05, 0.1), Vector3(0, 0, 0.95)], [Vector3(2.0, 0.05, 0.1), Vector3(0, 0, -0.95)],
@@ -101,7 +116,12 @@ func _ready() -> void:
 	# La escopeta sigue disponible (sin monstruos por ahora): se saca con su boton.
 	hud.set_combat_visible(true)
 	player.enable_combat(GameState.state["shotgun_level"])
-	player.enemy_positions = func() -> Array[Vector2]: return []
+	player.enemy_positions = func() -> Array[Vector2]:
+		var out: Array[Vector2] = []
+		for c in _crows:
+			if is_instance_valid(c) and c.alive:
+				out.append(Vector2(c.global_position.x, c.global_position.z))
+		return out
 	player.ammo_changed.connect(func(loaded: int, left: float) -> void: hud.set_ammo(loaded, left))
 	player.message.connect(func(t: String) -> void: hud.toast(t, 1.2))
 	player.shot.connect(_on_player_shot)
@@ -120,6 +140,7 @@ func _add(lp: LowPoly, kind: String, pos: Vector3, tint: Color = Color.WHITE, ex
 	return mi
 
 func _wall(center: Vector3, size: Vector3) -> void:
+	_solids.append(Rect2(center.x - size.x / 2.0, center.z - size.z / 2.0, size.x, size.z))
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -175,21 +196,38 @@ func _build_props() -> void:
 	_prop("box", "wood", Vector3(23, FLOOR_TOP, 7), Vector3(1.4, 1, 1.0), "box")
 	_prop("chest", "wood", Vector3(23, FLOOR_TOP, 15), Vector3(1.2, 1, 0.8), "chest")
 
+func tile_blocked(gx: int, gy: int) -> bool:
+	var r := Rect2(gx * TILE, gy * TILE, TILE, TILE).grow(-0.35)
+	if r.intersects(SENDERO):
+		return true
+	for w in _solids:
+		if r.intersects(w):
+			return true
+	return false
+
 func _build_plots() -> void:
-	for i in PLOT_COLS * PLOT_ROWS:
+	for i in PlotGrid.COLS * PlotGrid.ROWS:
+		var c := PlotGrid.cell(i)
+		var owned: bool = i in GameState.state["owned"]
+		if not owned and tile_blocked(c.x, c.y):
+			continue   # ahi hay un edificio, el pozo, una troncos...: no es terreno de cultivo
 		var n: Node3D = Plot3D.new()
 		n.index = i
-		n.position = tile_center(PLOT_ORIGIN.x + i % PLOT_COLS, PLOT_ORIGIN.y + i / PLOT_COLS) + Vector3(0, FLOOR_TOP, 0)
+		n.position = tile_center(c.x, c.y) + Vector3(0, FLOOR_TOP, 0)
 		world.add_child(n)
 		plot_nodes.append(n)
+		_centers[i] = Vector2(n.position.x, n.position.z)
 
 func _build_details() -> void:
 	FarmDetails.new().build(world, _wall, FLOOR_TOP)
 
 func refresh_all() -> void:
 	var plots: Array = GameState.state["plots"]
+	var owned: Array = GameState.state["owned"]
 	for node in plot_nodes:
 		node.refresh(plots[node.index])
+		var c := PlotGrid.cell(node.index)
+		node.set_buyable(not (node.index in owned) and PlotGrid.touches_owned(owned, c.x, c.y))
 	hud.set_stats(GameState.state["day"], GameState.state["money"])
 	hud.set_tool(_tool())
 	_update_seed_label()
@@ -198,8 +236,12 @@ func refresh_all() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_update_world(delta)
-	if Input.is_action_just_pressed("inventory") and not _shop_open and not is_instance_valid(_inventory):
-		_open_inventory()
+	_update_crows(delta)
+	if Input.is_action_just_pressed("inventory") and not _shop_open:
+		if is_instance_valid(_inventory):
+			_inventory.queue_free()
+		else:
+			_open_inventory()
 	if _shop_open:
 		return
 	_target = _find_target()
@@ -209,7 +251,7 @@ func _process(delta: float) -> void:
 	else:
 		_highlight.visible = true
 		_highlight.position = _target["pos"] + Vector3(0, 0.3, 0)
-		hud.set_prompt(_target["label"])
+		hud.set_prompt(_target["label"], _target.get("price", 0))
 	if Input.is_action_just_pressed("interact") and not _target.is_empty():
 		_interact(_target)
 
@@ -218,12 +260,18 @@ func _find_target() -> Dictionary:
 	var probe: Vector3 = player.position + Vector3(f.x, 0, f.y) * 1.1
 	var best := {}
 	var best_d := 1e9
+	var owned: Array = GameState.state["owned"]
 	for node in plot_nodes:
 		var d := probe.distance_to(node.position)
 		if d < 1.5 and d < best_d:
-			best_d = d
-			best = {"kind": "plot", "index": node.index, "pos": node.position,
-				"label": _plot_label(GameState.state["plots"][node.index])}
+			var c := PlotGrid.cell(node.index)
+			if node.index in owned:
+				best_d = d
+				best = {"kind": "plot", "index": node.index, "pos": node.position,
+					"label": _plot_label(GameState.state["plots"][node.index])}
+			elif PlotGrid.touches_owned(owned, c.x, c.y):
+				best_d = d
+				best = {"kind": "buy", "index": node.index, "pos": node.position, "label": "coin", "price": PlotGrid.price(c.x, c.y)}
 	if not best.is_empty() and best["label"] == "":
 		best = {}
 		best_d = 1e9
@@ -264,6 +312,14 @@ func _interact(target: Dictionary) -> void:
 			GameState.state = r["state"]
 			if r["message"] != "":
 				hud.toast(r["message"], 1.2)
+			_save_and_refresh()
+		"buy":
+			var c := PlotGrid.cell(target["index"])
+			var r := PlotGrid.buy(GameState.state, c.x, c.y, tile_blocked(c.x, c.y))
+			GameState.state = r["state"]
+			if r["message"] == "Parcela comprada":
+				GameState.state["removed"].append_array(resources.clear_rect(Rect2(c.x * TILE, c.y * TILE, TILE, TILE)))
+			hud.toast(r["message"], 1.2)
 			_save_and_refresh()
 		"box":
 			var before: int = GameState.state["money"]
@@ -349,10 +405,7 @@ func _update_seed_label() -> void:
 
 # ---------------------------------------------------------------- tiempo, clima, panales y objetos
 func _plot_centers() -> Array:
-	var out: Array = []
-	for n in plot_nodes:
-		out.append(Vector2(n.position.x, n.position.z))
-	return out
+	return _centers
 
 func _hive_positions() -> Array:
 	var out: Array = []
@@ -412,6 +465,7 @@ func _open_inventory() -> void:
 	_inventory = InventoryUI.new()
 	add_child(_inventory)
 	_inventory.dropped.connect(_on_item_dropped)
+	_inventory.closed.connect(func() -> void: _inventory = null)
 
 func _on_item_dropped(item: String) -> void:
 	var f: Vector2 = player.facing
@@ -426,4 +480,32 @@ func _on_item_dropped(item: String) -> void:
 	else:
 		_spawn_drop(GameState.state["drops"][-1])
 		hud.toast("Tiraste el objeto", 0.8)
+	_save_and_refresh()
+
+# ---------------------------------------------------------------- cuervos
+func _update_crows(delta: float) -> void:
+	_crows = _crows.filter(func(c) -> bool: return is_instance_valid(c))
+	_crow_wait -= delta
+	if _crow_wait > 0.0 or not _crows.is_empty():
+		return
+	var idx := CrowLogic.pick_target(GameState.state["plots"], _crow_rng)
+	_crow_wait = CrowLogic.next_delay(_crow_rng) if idx < 0 else CrowLogic.next_delay(_crow_rng)
+	if idx < 0:
+		return
+	var crow := Crow3D.new()
+	var side := _crow_rng.randi() % 4
+	var edges: Array = [Vector3(-3, 7, _centers[idx].y), Vector3(31, 7, _centers[idx].y), Vector3(_centers[idx].x, 7, -3), Vector3(_centers[idx].x, 7, 23)]
+	var edge: Vector3 = edges[side]
+	crow.position = edge
+	crow.setup(Vector3(_centers[idx].x, FLOOR_TOP, _centers[idx].y), idx, edge)
+	crow.is_ripe = func(i: int) -> bool: return GameState.state["plots"][i]["state"] == "ready"
+	crow.ate.connect(_on_crow_ate)
+	crow.scared.connect(func() -> void: hud.toast("¡Cuervo fuera!", 1.2))
+	world.add_child(crow)
+	_crows.append(crow)
+	hud.toast("¡Un cuervo!", 1.5)
+
+func _on_crow_ate(idx: int) -> void:
+	GameState.state = CrowLogic.eat(GameState.state, idx)
+	hud.toast("El cuervo se comio el cultivo", 1.5)
 	_save_and_refresh()

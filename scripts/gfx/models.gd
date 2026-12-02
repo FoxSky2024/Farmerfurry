@@ -71,6 +71,16 @@ static func tool(name: String) -> LowPoly:
 			b.add_box(Vector3(0.05, 0.3, 0.2), Vector3(0, -0.15, 0.6), metal)
 	return b
 
+## Cuatro esquinas claras de una baldosa de 2 x 2 m (parcela disponible para comprar).
+static func plot_corners() -> LowPoly:
+	var b := LowPoly.new()
+	var c := Color("d8d2a0")
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			b.add_box(Vector3(0.5, 0.04, 0.08), Vector3(sx * 0.72, 0, sz * 0.96), c)
+			b.add_box(Vector3(0.08, 0.04, 0.5), Vector3(sx * 0.96, 0, sz * 0.72), c)
+	return b
+
 ## Mano: un circulo flotante. Solo se muestra con la escopeta en la mano.
 static func hand() -> LowPoly:
 	var b := LowPoly.new()

@@ -1,9 +1,11 @@
 extends RefCounted
+
+const PlotGrid = preload("res://scripts/farm/plot_grid.gd")
 ## Serializacion del estado de la partida. Sin dependencias de escena.
 
 const GameData = preload("res://scripts/core/game_data.gd")
 
-const PLOT_COUNT := 24
+const PLOT_COUNT := 140
 
 static func empty_plot() -> Dictionary:
 	return {"state": "empty", "crop": "", "age": 0, "watered": false}
@@ -23,6 +25,7 @@ static func default_state() -> Dictionary:
 		"money": 0,
 		"seeds": {"wheat": 2, "carrot": 3},
 		"plots": plots,
+		"owned": PlotGrid.core_indices(),
 		"inventory": {},
 		"shotgun_level": 1,
 	}
@@ -44,6 +47,13 @@ static func parse(text: String) -> Dictionary:
 	merged.erase("expedition")
 	merged.erase("lamps")   # los faroles se quitaron
 	merged["clock"] = 0.02   # siempre de noche
+	# Guardados con 24 parcelas: pasan al bloque central de la cuadricula nueva.
+	if merged["plots"].size() == 24:
+		var grown: Array = default_state()["plots"]
+		for i in 24:
+			grown[PlotGrid.legacy_index(i)] = merged["plots"][i]
+		merged["plots"] = grown
+		merged["owned"] = PlotGrid.core_indices()
 	return merged
 
 ## Escribe a un archivo temporal y lo renombra, para no dejar un guardado a medias.

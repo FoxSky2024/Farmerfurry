@@ -42,7 +42,7 @@ func test_ready_plot_is_harvested_into_inventory() -> void:
 
 func test_invalid_plot_index_changes_nothing() -> void:
 	var s := _state()
-	assert_eq(FarmInteraction.act(s, 99, "carrot")["state"], s, "indice fuera de rango")
+	assert_eq(FarmInteraction.act(s, 999, "carrot")["state"], s, "indice fuera de rango")
 
 func test_act_does_not_mutate_input_state() -> void:
 	var s := _state()

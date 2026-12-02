@@ -74,6 +74,16 @@ func nearest(probe: Vector3, tool: String, radius: float) -> Dictionary:
 			best = e
 	return best
 
+## Quita los recursos que estorban en `rect` (x, z) y devuelve sus ids, para recordarlos como quitados.
+func clear_rect(rect: Rect2) -> Array:
+	var ids: Array = []
+	for e in entries.duplicate():
+		if is_instance_valid(e["node"]) and rect.has_point(Vector2(e["node"].position.x, e["node"].position.z)):
+			ids.append(e["id"])
+			e["node"].queue_free()
+			entries.erase(e)
+	return ids
+
 ## Un golpe. Devuelve true si el recurso se acabo (y se quita del mundo).
 func hit(e: Dictionary) -> bool:
 	e["hits"] += 1

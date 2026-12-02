@@ -26,7 +26,7 @@ func test_default_has_day_1_and_money_0() -> void:
 
 func test_default_farm_starts_without_any_field() -> void:
 	var s := SaveGame.default_state()
-	assert_eq(s["plots"].size(), 24, "huecos de parcela")
+	assert_eq(s["plots"].size(), 140, "huecos de parcela")
 	for p in s["plots"]:
 		assert_eq(p["state"], "empty", "sin labrar")
 	assert_eq(s["tool"], "hoe", "empieza con la azada")
@@ -43,7 +43,7 @@ func test_missing_keys_are_filled_from_default() -> void:
 	var back := SaveGame.parse('{"day": 9}')
 	assert_eq(back["day"], 9, "dia conservado")
 	assert_eq(back["money"], 0, "dinero por defecto")
-	assert_eq(back["plots"].size(), 24, "parcelas por defecto")
+	assert_eq(back["plots"].size(), 140, "parcelas por defecto")
 
 func test_file_roundtrip_uses_atomic_write() -> void:
 	var path := "user://test_save.json"

@@ -18,3 +18,8 @@ Un gato negro con bufanda roja cultiva, cosecha y vende en su granja, y sale por
 
 ## Estado actual
 Solo existe la granja (siempre de noche). Herramientas en el granero: azada (arar), hoz (pasto), pico (rocas), hacha (árboles). Las expediciones y monstruos se quitaron por ahora.
+
+## Ronda 7
+- Mochila: se abre/cierra con su boton (o I) y con la X; muestra cultivos, materiales, panales y semillas; toca un objeto y usa Poner/Tirar, o arrastralo fuera.
+- Parcelas: compra tierra en las 4 direcciones junto a tu campo; cuesta mas entre mas lejos del centro.
+- Luciernagas, mas niebla y cuervos que se comen los cultivos maduros: espantalos con la escopeta.

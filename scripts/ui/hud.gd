@@ -23,6 +23,7 @@ var _stats: Label
 var _pips: Array[TextureRect] = []
 var _reload: Label
 var _prompt_icon: TextureRect
+var _prompt_price: Label
 var _toast: Label
 var _toast_time := 0.0
 var _shoot: Control
@@ -71,6 +72,8 @@ func _ready() -> void:
 	_prompt_icon.position = Vector2(560, 626)
 	_prompt_icon.visible = false
 	add_child(_prompt_icon)
+	_prompt_price = _label(Vector2(612, 626), 33)
+	_prompt_price.visible = false
 	_seed_button = Button.new()
 	_seed_button.position = Vector2(1056, 36)
 	_seed_button.custom_minimum_size = Vector2(184, 52)
@@ -139,8 +142,10 @@ func set_tool(tool: String) -> void:
 	_tool_icon.texture = Ui.icon(tool, 4, true)
 	_tool_name.text = Tools.NAMES.get(tool, "")
 
-func set_prompt(icon_name: String) -> void:
+func set_prompt(icon_name: String, price: int = 0) -> void:
 	_prompt_icon.visible = icon_name != ""
+	_prompt_price.visible = icon_name != "" and price > 0
+	_prompt_price.text = "%d" % price
 	if icon_name != "":
 		_prompt_icon.texture = Ui.icon(icon_name, 5)
 
