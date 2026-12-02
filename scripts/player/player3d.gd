@@ -42,6 +42,9 @@ var _kick := 0.0
 var equipped := false
 var gun: Node3D
 var hands: Array[MeshInstance3D] = []
+var tool_node: MeshInstance3D
+var _tool_name := ""
+var _tool_t := 0.0
 var reticle: Node3D
 var _ticks: Array[MeshInstance3D] = []
 var _t := 0.0
@@ -61,12 +64,16 @@ func _ready() -> void:
 	visual = Models.node(Models.cat(), "white", Color.WHITE, false)
 	add_child(visual)
 	_material = visual.mesh.surface_get_material(0)
-	for hx in [Vector3(0.55, 0.65, 0.1), Vector3(0.5, 0.6, 0.65)]:
+	for hx in [Vector3(0.55, 0.65, 0.1)]:
 		var h := Models.node(Models.hand(), "white", Color.WHITE)
 		h.position = hx
 		h.visible = false
 		visual.add_child(h)
 		hands.append(h)
+	tool_node = MeshInstance3D.new()
+	tool_node.position = Vector3(0.55, 0.65, 0.1)
+	tool_node.visible = false
+	visual.add_child(tool_node)
 	gun = Models.node(Models.shotgun(), "white", Color.WHITE)
 	gun.position = Vector3(0.55, 0.65, 0.12)
 	gun.visible = false
@@ -106,16 +113,30 @@ static func gun_pitch(left: float, total: float) -> float:
 	return -(1.1 * arc + 0.18 * sin(p * TAU * 3.0) * arc)
 
 ## Golpe de herramienta: un pequeno impulso hacia delante.
-func punch() -> void:
+func punch(tool: String = "") -> void:
+	if tool != "":
+		_set_tool(tool)
 	var tw := create_tween()
 	tw.tween_property(visual, "position:z", 0.25, 0.06)
 	tw.tween_property(visual, "position:z", 0.0, 0.12)
 
+func _set_tool(name: String) -> void:
+	if name != _tool_name:
+		_tool_name = name
+		tool_node.mesh = Models.node(Models.tool(name), "white", Color.WHITE).mesh
+	_tool_t = 0.7
+	_refresh_hands()
+
+## La unica mano visible es la que sostiene algo: la escopeta o la herramienta en uso.
+func _refresh_hands() -> void:
+	tool_node.visible = _tool_t > 0.0 and not equipped
+	for h in hands:
+		h.visible = equipped or tool_node.visible
+
 func toggle_gun() -> void:
 	equipped = not equipped
 	gun.visible = equipped
-	for h in hands:
-		h.visible = equipped
+	_refresh_hands()
 	if not equipped:
 		_flash = 0.0
 
@@ -140,6 +161,10 @@ func reload_left() -> float:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if _tool_t > 0.0:
+		_tool_t -= delta
+		if _tool_t <= 0.0:
+			_refresh_hands()
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = Vector3(v.x, 0, v.y) * SPEED + _push
 	_push = _push.move_toward(Vector3.ZERO, 22.0 * delta)

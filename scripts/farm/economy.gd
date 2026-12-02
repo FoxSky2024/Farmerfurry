@@ -15,6 +15,16 @@ static func buy_seed(state: Dictionary, crop_id: String) -> Dictionary:
 	s["seeds"][crop_id] = s["seeds"].get(crop_id, 0) + 1
 	return s
 
+## Compra un objeto de la tienda (p. ej. un panal) y lo guarda en la mochila.
+static func buy_item(state: Dictionary, item_id: String) -> Dictionary:
+	var s := state.duplicate(true)
+	var price: int = GameData.items().get(item_id, {}).get("shop_price", 0)
+	if price <= 0 or s["money"] < price:
+		return s
+	s["money"] -= price
+	s["inventory"][item_id] = s["inventory"].get(item_id, 0) + 1
+	return s
+
 static func price_of(item_id: String) -> int:
 	if GameData.crops().has(item_id):
 		return GameData.crops()[item_id]["sell_price"]

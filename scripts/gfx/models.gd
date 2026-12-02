@@ -51,6 +51,26 @@ static func cat() -> LowPoly:
 	b.add_pyramid(Vector3(0.18, 0.56, 0.13), Vector3(0.15, 1.34, -0.02), FUR)
 	return b
 
+## Herramienta en mano (apunta hacia delante, +z). Mango y cabeza low poly.
+static func tool(name: String) -> LowPoly:
+	var b := LowPoly.new()
+	var handle := Color("8a5a2b")
+	var metal := Color("9aa0a6")
+	b.add_box(Vector3(0.06, 0.06, 0.8), Vector3(0, -0.03, 0.2), handle)
+	match name:
+		"hoe":
+			b.add_box(Vector3(0.28, 0.04, 0.12), Vector3(0, -0.2, 0.6), metal)
+			b.add_box(Vector3(0.05, 0.2, 0.05), Vector3(0, -0.2, 0.6), metal)
+		"sickle":
+			b.add_box(Vector3(0.04, 0.04, 0.3), Vector3(0, 0.0, 0.62), metal)
+			b.add_box(Vector3(0.04, 0.04, 0.22), Vector3(0.12, 0.0, 0.8), metal)
+		"pickaxe":
+			b.add_box(Vector3(0.7, 0.07, 0.07), Vector3(0, 0.0, 0.58), metal)
+			b.add_pyramid(Vector3(0.1, 0.16, 0.1), Vector3(-0.38, 0.0, 0.58), metal)
+		_:
+			b.add_box(Vector3(0.05, 0.3, 0.2), Vector3(0, -0.15, 0.6), metal)
+	return b
+
 ## Mano: un circulo flotante. Solo se muestra con la escopeta en la mano.
 static func hand() -> LowPoly:
 	var b := LowPoly.new()
@@ -229,6 +249,14 @@ static func prop(name: String) -> LowPoly:
 			b.add_box(Vector3(1.7, 1.8, 0.14), Vector3(0, 0.0, 2.05), WOOD_DARK)          # portón
 			b.add_box(Vector3(0.14, 1.8, 0.16), Vector3(0, 0.0, 2.07), Color("f0e6d0"))   # unión de hojas
 			b.add_box(Vector3(0.9, 0.7, 0.1), Vector3(0, 2.5, 2.05), Color("e9d27a"))     # ventana del henil
+		"hive":
+			b.add_box(Vector3(0.1, 0.4, 0.1), Vector3(-0.3, 0.0, -0.3), WOOD_DARK)
+			b.add_box(Vector3(0.1, 0.4, 0.1), Vector3(0.3, 0.0, 0.3), WOOD_DARK)
+			b.add_box(Vector3(0.1, 0.4, 0.1), Vector3(-0.3, 0.0, 0.3), WOOD_DARK)
+			b.add_box(Vector3(0.1, 0.4, 0.1), Vector3(0.3, 0.0, -0.3), WOOD_DARK)
+			b.add_box(Vector3(0.8, 0.5, 0.8), Vector3(0, 0.4, 0), Color("e0b84a"))
+			b.add_box(Vector3(0.9, 0.12, 0.9), Vector3(0, 0.9, 0), Color("b8862b"))
+			b.add_box(Vector3(0.18, 0.12, 0.05), Vector3(0, 0.5, 0.41), Color("2a1a0a"))
 		"grass_tall":
 			var blade2 := LowPoly.new()
 			blade2.add_pyramid(Vector3(0.16, 1.0, 0.05), Vector3.ZERO, Color("4f9a34"))

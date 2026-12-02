@@ -9,8 +9,8 @@ const KEYS := {
 	"shoot": [KEY_SPACE],
 	"interact": [KEY_E],
 	"lamp": [KEY_Q],
-	"place_light": [KEY_F],
 	"equip": [KEY_R],
+	"inventory": [KEY_I],
 }
 
 static func ensure() -> void:

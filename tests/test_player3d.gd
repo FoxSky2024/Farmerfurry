@@ -47,3 +47,28 @@ func test_lamp_circle_is_small() -> void:
 	var p := _combat_player()
 	assert_true(p._lamp_light.omni_range <= 9.0, "circulo de luz pequeno (%.1f)" % p._lamp_light.omni_range)
 	p.free()
+
+func _visible_hands(p) -> int:
+	var n := 0
+	for h in p.hands:
+		if h.visible:
+			n += 1
+	return n
+
+func test_no_hands_with_empty_hands() -> void:
+	var p := _combat_player()
+	assert_eq(_visible_hands(p), 0, "sin mano si no lleva nada")
+	p.free()
+
+func test_gun_is_held_with_a_single_hand() -> void:
+	var p := _combat_player()
+	p.toggle_gun()
+	assert_eq(_visible_hands(p), 1, "solo la mano que sostiene la escopeta")
+	p.free()
+
+func test_a_tool_in_use_shows_one_hand_and_the_tool() -> void:
+	var p := _combat_player()
+	p.punch("axe")
+	assert_eq(_visible_hands(p), 1, "una mano con la herramienta")
+	assert_true(p.tool_node.visible, "se ve la herramienta")
+	p.free()

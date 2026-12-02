@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Interfaz tactil: joystick, botones de accion y datos de la partida.
 
 const VirtualJoystick = preload("res://scripts/ui/virtual_joystick.gd")
+const Tools = preload("res://scripts/farm/tools.gd")
 const ActionButton = preload("res://scripts/ui/action_button.gd")
 
 signal seed_cycle_pressed
@@ -27,20 +28,20 @@ var _toast_time := 0.0
 var _shoot: Control
 var _ammo: Control
 var _tool_icon: TextureRect
-var _place: Control
+var _tool_name: Label
 var _equip: Control
 
 func _ready() -> void:
 	layer = 10
 	add_child(VirtualJoystick.new())
-	add_child(_button("interact", "hand", Vector2(1090, 630), 46.0))
-	_shoot = _button("shoot", "fire", Vector2(1195, 545), 58.0)
+	# Botones abajo a la derecha, en dos columnas.
+	add_child(_button("interact", "hand", Vector2(1192, 640), 44.0))
+	_shoot = _button("shoot", "fire", Vector2(1192, 548), 44.0)
 	add_child(_shoot)
-	add_child(_button("lamp", "lantern", Vector2(1105, 500), 38.0))
-	_place = _button("place_light", "post", Vector2(980, 650), 38.0)
-	add_child(_place)
-	_equip = _button("equip", "gun", Vector2(880, 655), 38.0)
+	add_child(_button("lamp", "lantern", Vector2(1098, 548), 40.0))
+	_equip = _button("equip", "gun", Vector2(1098, 640), 40.0)
 	add_child(_equip)
+	add_child(_button("inventory", "bag", Vector2(1145, 458), 36.0))
 
 	var coin := Ui.icon_rect("coin", 4)
 	coin.position = Vector2(20, 12)
@@ -71,20 +72,20 @@ func _ready() -> void:
 	_prompt_icon.visible = false
 	add_child(_prompt_icon)
 	_seed_button = Button.new()
-	_seed_button.position = Vector2(1130, 12)
-	_seed_button.custom_minimum_size = Vector2(130, 56)
-	_seed_button.icon = Ui.icon("seed", 4)
-	_seed_button.expand_icon = false
+	_seed_button.position = Vector2(1056, 36)
+	_seed_button.custom_minimum_size = Vector2(184, 52)
+	_seed_button.flat = true
+	_seed_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for st in ["normal", "hover", "pressed", "focus"]:
+		_seed_button.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	_seed_button.icon = Ui.icon("seed", 4, true)
 	Ui.style(_seed_button, 22)
 	_seed_button.pressed.connect(func() -> void: seed_cycle_pressed.emit())
 	add_child(_seed_button)
-	var frame := Panel.new()
-	frame.position = Vector2(1130, 76)
-	frame.size = Vector2(130, 56)
-	add_child(frame)
-	_tool_icon = Ui.icon_rect("hoe", 4)
-	_tool_icon.position = Vector2(1130 + 53, 76 + 16)
+	_tool_icon = Ui.icon_rect_mono("hoe", 4)
+	_tool_icon.position = Vector2(1066, 100)
 	add_child(_tool_icon)
+	_tool_name = _label(Vector2(1112, 98), 22)
 
 	_toast = _label(Vector2(0, 90), 26)
 	_toast.size = Vector2(1280, 40)
@@ -118,7 +119,7 @@ func set_ammo(loaded: int, reload_left: float) -> void:
 	_reload.text = "%.1f s" % reload_left if reload_left > 0.0 else ""
 
 func set_seed(crop_id: String, count: int) -> void:
-	_seed_button.icon = Ui.icon(crop_id, 4)
+	_seed_button.icon = Ui.icon(crop_id, 4, true)
 	_seed_button.text = "x%d" % count
 
 func set_hearts(hp: int, max_hp: int) -> void:
@@ -135,7 +136,8 @@ func set_backpack(text: String) -> void:
 func set_tool(tool: String) -> void:
 	if _tool_icon == null:
 		return
-	_tool_icon.texture = Ui.icon(tool, 4)
+	_tool_icon.texture = Ui.icon(tool, 4, true)
+	_tool_name.text = Tools.NAMES.get(tool, "")
 
 func set_prompt(icon_name: String) -> void:
 	_prompt_icon.visible = icon_name != ""
@@ -144,7 +146,6 @@ func set_prompt(icon_name: String) -> void:
 
 func set_combat_visible(on: bool) -> void:
 	_shoot.visible = on
-	_place.visible = true
 	_equip.visible = on
 	_ammo.visible = on
 	_seed_button.visible = true

@@ -17,7 +17,9 @@ static func default_state() -> Dictionary:
 		"clock": 0.02,
 		"tool": "hoe",
 		"removed": [],
-		"lamps": [[26.4, 9.2], [7.2, 3.4]],
+		"hives": [],
+		"drops": [],
+		"next_id": 0,
 		"money": 0,
 		"seeds": {"wheat": 2, "carrot": 3},
 		"plots": plots,
@@ -40,6 +42,7 @@ static func parse(text: String) -> Dictionary:
 	# Guardados de la version 2D: los cartuchos ya no existen.
 	merged.erase("shells")
 	merged.erase("expedition")
+	merged.erase("lamps")   # los faroles se quitaron
 	merged["clock"] = 0.02   # siempre de noche
 	return merged
 

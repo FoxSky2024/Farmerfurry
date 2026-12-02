@@ -20,8 +20,12 @@ const Resources3D = preload("res://scripts/farm3d/resources3d.gd")
 const BarnMenu = preload("res://scripts/ui/barn.gd")
 const Pellet3D = preload("res://scripts/combat/pellet3d.gd")
 const FarmDetails = preload("res://scripts/farm3d/farm_details.gd")
-const DayCycle = preload("res://scripts/world/day_cycle.gd")
-const MAX_LAMPS := 10
+const Weather = preload("res://scripts/world/weather.gd")
+const Growth = preload("res://scripts/farm/growth.gd")
+const Placement = preload("res://scripts/farm/placement.gd")
+const Rain3D = preload("res://scripts/farm3d/rain3d.gd")
+const Bees3D = preload("res://scripts/farm3d/bees3d.gd")
+const InventoryUI = preload("res://scripts/ui/inventory.gd")
 const FLOOR_TOP := 0.06
 const PATH_TOP := 0.05
 
@@ -44,8 +48,13 @@ var _target: Dictionary = {}
 var _highlight: MeshInstance3D
 var _interactables: Array = []   # {kind, node, radius}
 var _shop_open := false
-var _lamp_nodes: Array = []   # {root, light, flame}
 var _t := 0.0
+var weather: Weather
+var _rain: Node3D
+var _flash := 0.0
+var _growth_acc := 0.0
+var _inventory: Node
+var _hive_nodes: Array = []   # {node, index}
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -60,7 +69,12 @@ func _ready() -> void:
 	_build_details()
 	resources = Resources3D.new()
 	resources.build(world, GameState.state["removed"], FLOOR_TOP)
-	_load_lamps()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	weather = Weather.new(rng)
+	_rain = Rain3D.new()
+	world.add_child(_rain)
+	_load_placed()
 
 	player = Player3D.new()
 	player.position = Vector3(17, 0, 17)
@@ -70,6 +84,7 @@ func _ready() -> void:
 	cam.bounds = Rect2(7, 5, 14, 10)
 	world.add_child(cam)
 	cam.snap()
+	_rain.follow = player
 
 	var hl := LowPoly.new()
 	for s in [[Vector3(2.0, 0.05, 0.1), Vector3(0, 0, 0.95)], [Vector3(2.0, 0.05, 0.1), Vector3(0, 0, -0.95)],
@@ -182,9 +197,9 @@ func refresh_all() -> void:
 # ---------------------------------------------------------------- interaccion
 func _process(delta: float) -> void:
 	_t += delta
-	_update_lamps()
-	if Input.is_action_just_pressed("place_light") and not _shop_open:
-		_toggle_lamp_post()
+	_update_world(delta)
+	if Input.is_action_just_pressed("inventory") and not _shop_open and not is_instance_valid(_inventory):
+		_open_inventory()
 	if _shop_open:
 		return
 	_target = _find_target()
@@ -224,7 +239,7 @@ func _find_target() -> Dictionary:
 		var d := probe.distance_to(node.position)
 		if d < it["radius"] and d < best_d:
 			best_d = d
-			best = {"kind": it["kind"], "pos": node.position,
+			best = {"kind": it["kind"], "pos": node.position, "it": it,
 				"label": {"box": "coin", "chest": "chest", "barn": "home"}.get(it["kind"], "hand")}
 	return best
 
@@ -244,6 +259,8 @@ func _interact(target: Dictionary) -> void:
 	match target["kind"]:
 		"plot":
 			var r := FarmInteraction.act(GameState.state, target["index"], selected_seed, _tool())
+			if GameState.state["plots"][target["index"]]["state"] == "empty" and _tool() == "hoe":
+				player.punch("hoe")
 			GameState.state = r["state"]
 			if r["message"] != "":
 				hud.toast(r["message"], 1.2)
@@ -258,9 +275,20 @@ func _interact(target: Dictionary) -> void:
 			_open_menu(ShopScene.new())
 		"barn":
 			_open_menu(BarnMenu.new())
+		"drop":
+			GameState.state = Placement.pickup_drop(GameState.state, target["it"]["id"])
+			_remove_interactable(target["it"])
+			hud.toast("Recogido", 0.8)
+			_save_and_refresh()
+		"hive":
+			GameState.state = Placement.pickup_hive(GameState.state, target["it"]["index"])
+			_remove_interactable(target["it"])
+			_rebuild_hives()
+			hud.toast("Recogiste el panal", 1.0)
+			_save_and_refresh()
 		"resource":
 			var e: Dictionary = target["entry"]
-			player.punch()
+			player.punch(_tool())
 			if resources.hit(e):
 				GameState.state = Tools.harvest(GameState.state, e["id"], e["kind"])
 				var item: String = Tools.RESOURCES[e["kind"]]["item"]
@@ -319,63 +347,83 @@ func _update_seed_label() -> void:
 	var n: int = GameState.state["seeds"].get(selected_seed, 0)
 	hud.set_seed(selected_seed, n)
 
-# ---------------------------------------------------------------- luces colocables
-func _load_lamps() -> void:
-	for p in GameState.state.get("lamps", []):
-		_spawn_lamp(Vector2(p[0], p[1]))
-
-func _spawn_lamp(p: Vector2) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(p.x, FLOOR_TOP, p.y)
-	var post := Models.node(Models.prop("lamp_post"), "white")
-	root.add_child(post)
-	var flame := Models.glow_node(Models.flame())
-	flame.position = Vector3(0, 2.05, 0)
-	root.add_child(flame)
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.72, 0.4)
-	light.omni_range = 8.0
-	light.omni_attenuation = 1.6
-	light.light_energy = 0.0
-	light.position = Vector3(0, 2.3, 0)
-	root.add_child(light)
-	world.add_child(root)
-	_wall(root.position, Vector3(0.3, 2, 0.3))
-	_lamp_nodes.append({"root": root, "light": light, "flame": flame, "pos": p})
-
-func _update_lamps() -> void:
-	var night := DayCycle.is_night(float(GameState.state.get("clock", 0.5)))
-	for l in _lamp_nodes:
-		var on := night or DayCycle.daylight(float(GameState.state.get("clock", 0.5))) < 0.55
-		l["flame"].visible = on
-		l["light"].light_energy = (3.2 + sin(_t * 9.0 + l["pos"].x) * 0.2) if on else 0.0
-
-func _toggle_lamp_post() -> void:
-	var f: Vector2 = player.facing
-	var probe := Vector2(player.position.x, player.position.z) + f * 1.4
-	for l in _lamp_nodes:
-		if l["pos"].distance_to(probe) < 1.6:
-			hud.toast("Recogiste la luz", 1.0)
-			GameState.state["lamps"] = _without(GameState.state["lamps"], l["pos"])
-			l["root"].queue_free()
-			_lamp_nodes.erase(l)
-			GameState.save_game()
-			return
-	if _lamp_nodes.size() >= MAX_LAMPS:
-		hud.toast("Ya no puedes poner más luces", 1.4)
-		return
-	if probe.x < 1.0 or probe.x > FARM_W * TILE - 1.0 or probe.y < 1.0 or probe.y > FARM_H * TILE - 1.0:
-		hud.toast("Aquí no se puede poner una luz", 1.2)
-		return
-	var rounded := Vector2(snappedf(probe.x, 0.1), snappedf(probe.y, 0.1) + 0.03)
-	GameState.state["lamps"].append([rounded.x, rounded.y])
-	_spawn_lamp(rounded)
-	hud.toast("Pusiste una luz", 1.0)
-	GameState.save_game()
-
-func _without(list: Array, p: Vector2) -> Array:
+# ---------------------------------------------------------------- tiempo, clima, panales y objetos
+func _plot_centers() -> Array:
 	var out: Array = []
-	for e in list:
-		if Vector2(e[0], e[1]).distance_to(p) > 0.05:
-			out.append(e)
+	for n in plot_nodes:
+		out.append(Vector2(n.position.x, n.position.z))
 	return out
+
+func _hive_positions() -> Array:
+	var out: Array = []
+	for h in GameState.state["hives"]:
+		out.append(Vector2(h[0], h[1]))
+	return out
+
+func _update_world(delta: float) -> void:
+	weather.step(delta)
+	_rain.set_amount(weather.rain_amount())
+	if weather.take_lightning():
+		_flash = 1.0
+	_flash = maxf(_flash - delta * 5.0, 0.0)
+	view.set_weather(weather.rain_amount(), _flash)
+	_growth_acc += delta
+	if _growth_acc >= 0.5:
+		GameState.state = Growth.tick(GameState.state, _growth_acc, weather.is_raining(), _hive_positions(), _plot_centers())
+		_growth_acc = 0.0
+		var plots: Array = GameState.state["plots"]
+		for node in plot_nodes:
+			node.refresh(plots[node.index])
+
+func _remove_interactable(it: Dictionary) -> void:
+	_interactables.erase(it)
+	if is_instance_valid(it["node"]):
+		it["node"].queue_free()
+
+func _load_placed() -> void:
+	for d in GameState.state["drops"]:
+		_spawn_drop(d)
+	_rebuild_hives()
+
+func _spawn_drop(d: Dictionary) -> void:
+	var m := Models.node(Models.pickup(d["item"]), "white")
+	m.position = Vector3(d["x"], FLOOR_TOP, d["z"])
+	world.add_child(m)
+	_interactables.append({"kind": "drop", "node": m, "radius": 1.3, "id": d["id"]})
+
+func _rebuild_hives() -> void:
+	for h in _hive_nodes:
+		_interactables.erase(h["it"])
+		if is_instance_valid(h["node"]):
+			h["node"].queue_free()
+	_hive_nodes.clear()
+	var hives: Array = GameState.state["hives"]
+	for i in hives.size():
+		var root := Node3D.new()
+		root.position = Vector3(hives[i][0], FLOOR_TOP, hives[i][1])
+		root.add_child(Models.node(Models.prop("hive"), "white"))
+		root.add_child(Bees3D.new())
+		world.add_child(root)
+		var it := {"kind": "hive", "node": root, "radius": 1.5, "index": i}
+		_interactables.append(it)
+		_hive_nodes.append({"node": root, "it": it})
+
+func _open_inventory() -> void:
+	_inventory = InventoryUI.new()
+	add_child(_inventory)
+	_inventory.dropped.connect(_on_item_dropped)
+
+func _on_item_dropped(item: String) -> void:
+	var f: Vector2 = player.facing
+	var at := Vector2(player.position.x, player.position.z) + f * 1.6
+	var before: Dictionary = GameState.state
+	GameState.state = Placement.drop(GameState.state, item, 1, at)
+	if GameState.state == before:
+		return
+	if item == "hive":
+		_rebuild_hives()
+		hud.toast("Panal colocado", 1.0)
+	else:
+		_spawn_drop(GameState.state["drops"][-1])
+		hud.toast("Tiraste el objeto", 0.8)
+	_save_and_refresh()

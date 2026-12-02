@@ -75,6 +75,12 @@ func set_time(t: float) -> void:
 	sun.light_energy = DayCycle.sun_energy(t)
 	sun.light_color = DayCycle.sun_color(t)
 
+## Lluvia (0..1): niebla mas densa y menos luz. `flash` (0..1) es un rayo que ilumina todo un instante.
+func set_weather(rain: float, flash: float) -> void:
+	_env.fog_density = 0.22 / maxf(_fog_end, 1.0) * (1.0 + rain * 1.4)
+	_env.ambient_light_energy = 1.0 + flash * 6.0 - rain * 0.2
+	sun.light_energy = DayCycle.sun_energy(_time) * (1.0 - 0.4 * rain)
+
 func _process(_delta: float) -> void:
 	var t: float = fixed_time if fixed_time >= 0.0 else float(GameState.state.get("clock", 0.5))
 	if absf(t - _time) > 0.0001:

@@ -63,3 +63,12 @@ func test_cat_body_is_a_capsule_with_floating_hands() -> void:
 func test_lut_grade_shader_loads() -> void:
 	var sh: Shader = load("res://shaders/lut_grade.gdshader")
 	assert_true(sh != null and sh.code.contains("grades"), "shader de gradacion")
+
+func test_tools_hive_and_item_icons_exist() -> void:
+	for t in ["hoe", "sickle", "pickaxe", "axe"]:
+		_check(Models.tool(t), "herramienta " + t)
+	_check(Models.prop("hive"), "panal")
+	var ui = load("res://scripts/ui/ui.gd").new()
+	for icon in ["herb", "stone", "wood", "hive", "bag"]:
+		assert_true(ui.icon(icon, 2) != null, "icono " + icon)
+	ui.free()

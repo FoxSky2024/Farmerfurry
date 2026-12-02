@@ -3,5 +3,6 @@
   "stone":   {"name": "Piedra",   "sell_price": 4},
   "herb":    {"name": "Hierba",   "sell_price": 5},
   "crystal": {"name": "Cristal",  "sell_price": 18},
+  "hive":    {"name": "Panal",    "sell_price": 0, "shop_price": 40},
   "shell":   {"name": "Cartucho", "sell_price": 0}
 }

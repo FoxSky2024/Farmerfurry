@@ -27,8 +27,8 @@ func _input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var down := _finger != -1
-	draw_circle(center, radius, Color(0.09, 0.09, 0.11, 0.55 if not down else 0.8))
-	draw_arc(center, radius, 0.0, TAU, 40, Color(0.75, 0.22, 0.17, 0.9), 4.0)
-	var f := 6 if radius >= 55.0 else (5 if radius >= 44.0 else 4)
-	var tex: Texture2D = Ui.icon(icon_name, f)
+	# Sin borde: un disco tenue y el icono en una sola tinta.
+	draw_circle(center, radius, Color(1, 1, 1, 0.07 if not down else 0.22))
+	var f := 6 if radius >= 55.0 else (5 if radius >= 40.0 else 4)
+	var tex: Texture2D = Ui.icon(icon_name, f, true, Ui.INK if not down else Color.WHITE)
 	draw_texture(tex, center - tex.get_size() / 2.0)

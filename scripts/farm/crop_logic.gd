@@ -5,6 +5,11 @@ extends RefCounted
 
 const GameData = preload("res://scripts/core/game_data.gd")
 
+## Los cultivos crecen con el tiempo real de juego: 1 "dia" de cultivo = 40 s.
+const SECONDS_PER_DAY := 40.0
+## Cuanto dura el riego (segundos de juego) antes de secarse.
+const WET_SECONDS := 45.0
+
 static func till(plot: Dictionary) -> Dictionary:
 	var p := plot.duplicate(true)
 	if p["state"] == "empty":
@@ -17,7 +22,7 @@ static func plant(plot: Dictionary, crop_id: String) -> Dictionary:
 		return p
 	p["state"] = "planted"
 	p["crop"] = crop_id
-	p["age"] = 0
+	p["age"] = 0.0
 	p["watered"] = false
 	return p
 
@@ -25,18 +30,31 @@ static func water(plot: Dictionary) -> Dictionary:
 	var p := plot.duplicate(true)
 	if p["state"] == "planted":
 		p["watered"] = true
+		p["wet"] = WET_SECONDS
 	return p
 
-static func advance_day(plot: Dictionary) -> Dictionary:
+## La lluvia riega todo lo sembrado.
+static func soak(plot: Dictionary) -> Dictionary:
+	return water(plot)
+
+## Hace pasar `seconds` de juego. `speed` multiplica el crecimiento (abejas); regada va al doble.
+static func grow(plot: Dictionary, seconds: float, speed: float = 1.0) -> Dictionary:
 	var p := plot.duplicate(true)
 	if p["state"] != "planted":
 		return p
-	p["age"] += 2 if p["watered"] else 1
-	p["watered"] = false
-	var needed: int = GameData.get_crop(p["crop"]).get("grow_days", 1)
+	var wet_time: float = minf(seconds, p.get("wet", 0.0)) if p["watered"] else 0.0
+	var effective := (seconds + wet_time) * speed
+	p["age"] = float(p["age"]) + effective / SECONDS_PER_DAY
+	if p["watered"]:
+		p["wet"] = p.get("wet", 0.0) - seconds
+		if p["wet"] <= 0.0:
+			p["watered"] = false
+			p["wet"] = 0.0
+	var needed: float = GameData.get_crop(p["crop"]).get("grow_days", 1)
 	if p["age"] >= needed:
 		p["age"] = needed
 		p["state"] = "ready"
+		p["watered"] = false
 	return p
 
 ## Devuelve la parcela lista para volver a sembrar. El llamador lee
@@ -47,7 +65,7 @@ static func harvest(plot: Dictionary) -> Dictionary:
 		return p
 	p["state"] = "tilled"
 	p["crop"] = ""
-	p["age"] = 0
+	p["age"] = 0.0
 	p["watered"] = false
 	return p
 
@@ -60,5 +78,5 @@ static func stage(plot: Dictionary) -> int:
 		return 3
 	if plot["state"] != "planted":
 		return -1
-	var needed: int = GameData.get_crop(plot["crop"]).get("grow_days", 1)
-	return mini(2, int(floor(plot["age"] * 3.0 / needed)))
+	var needed: float = GameData.get_crop(plot["crop"]).get("grow_days", 1)
+	return mini(2, int(floor(float(plot["age"]) * 3.0 / needed)))

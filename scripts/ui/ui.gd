@@ -52,6 +52,13 @@ const TOOL_ICONS := {
 	"pickaxe": ["..gggg..", ".g..b.g.", "g...b..g", "....b...", "....b...", "....b...", "....b...", "....b..."],
 	"axe": ["...ggg..", "..gggg..", "..ggbg..", "...gb...", "...b....", "...b....", "...b....", "...b...."],
 }
+const ITEM_ICONS := {
+	"herb": ["........", "...l....", "..lll.l.", ".l.l.l..", "..lll...", "...l....", "...l....", "........"],
+	"stone": ["........", "........", "..gggg..", ".gggwgg.", "gggggggg", "gggggggg", ".gggggg.", "........"],
+	"wood": ["........", ".bbbbbb.", "bobbbbbb", "boobbbbb", "bobbbbbb", ".bbbbbb.", "........", "........"],
+	"hive": ["...oo...", "..oooo..", ".yyyyyy.", "yyyyyyyy", "yykkkkyy", "yyyyyyyy", ".yyyyyy.", ".b....b."],
+	"bag": ["..bbbb..", ".bbbbbb.", "bbbbbbbb", "bwbbbbwb", "bbyyybbb", "bbyoybbb", "bbbbbbbb", ".bbbbbb."],
+}
 const PALETTE := {
 	"r": Color("d8402e"), "d": Color("8f2a20"), "y": Color("f2c94c"), "o": Color("b8862b"),
 	"b": Color("b07a45"), "w": Color("ecece4"), "g": Color("8c8c94"), "k": Color("1a1a20"),
@@ -93,7 +100,7 @@ func icon(name: String, factor := 3, mono := false, tint: Color = INK) -> Textur
 	var key := "%s@%d@%s" % [name, factor, tint.to_html() if mono else ""]
 	if _icons.has(key):
 		return _icons[key]
-	var rows: Array = ICONS[name] if ICONS.has(name) else (CROP_ICONS[name] if CROP_ICONS.has(name) else (MENU_ICONS[name] if MENU_ICONS.has(name) else (TOOL_ICONS[name] if TOOL_ICONS.has(name) else GUN_ICON[name])))
+	var rows: Array = ICONS[name] if ICONS.has(name) else (CROP_ICONS[name] if CROP_ICONS.has(name) else (MENU_ICONS[name] if MENU_ICONS.has(name) else (TOOL_ICONS[name] if TOOL_ICONS.has(name) else (ITEM_ICONS[name] if ITEM_ICONS.has(name) else GUN_ICON[name]))))
 	var img := Image.create(8 * factor, 8 * factor, false, Image.FORMAT_RGBA8)
 	for y in 8:
 		for x in 8:
