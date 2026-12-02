@@ -1,5 +1,6 @@
 extends RefCounted
 
+const DayCycle = preload("res://scripts/world/day_cycle.gd")
 const PlotGrid = preload("res://scripts/farm/plot_grid.gd")
 ## Serializacion del estado de la partida. Sin dependencias de escena.
 
@@ -16,9 +17,10 @@ static func default_state() -> Dictionary:
 		plots.append(empty_plot())
 	return {
 		"day": 1,
-		"clock": 0.02,
+		"clock": DayCycle.SUNSET_CLOCK,
 		"tool": "hoe",
 		"removed": [],
+		"trip": {},
 		"hives": [],
 		"drops": [],
 		"next_id": 0,
@@ -46,7 +48,8 @@ static func parse(text: String) -> Dictionary:
 	merged.erase("shells")
 	merged.erase("expedition")
 	merged.erase("lamps")   # los faroles se quitaron
-	merged["clock"] = 0.02   # siempre de noche
+	merged["clock"] = DayCycle.SUNSET_CLOCK   # siempre atardecer
+	merged["trip"] = {}
 	# Guardados con 24 parcelas: pasan al bloque central de la cuadricula nueva.
 	if merged["plots"].size() == 24:
 		var grown: Array = default_state()["plots"]

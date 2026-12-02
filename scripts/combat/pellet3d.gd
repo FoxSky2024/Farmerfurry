@@ -1,6 +1,7 @@
 extends Node3D
 ## Perdigon: vuela en linea recta por el plano XZ, se detiene en obstaculos y al golpear.
 
+const Fx3D = preload("res://scripts/gfx/fx3d.gd")
 const Models = preload("res://scripts/gfx/models.gd")
 const LowPoly = preload("res://scripts/gfx/lowpoly.gd")
 const Ps1Material = preload("res://scripts/gfx/ps1_material.gd")
@@ -31,6 +32,8 @@ func _process(delta: float) -> void:
 	position += Vector3(step.x, 0, step.y)
 	var to := Vector2(position.x, position.z)
 	if _left <= 0.0 or _blocked_between(from, to):
+		if _left > 0.0:
+			Fx3D.burst(get_parent(), position, "spark", 0.4)
 		queue_free()
 		return
 	# Barrido del segmento recorrido: a poca velocidad de cuadros no atraviesa enemigos.

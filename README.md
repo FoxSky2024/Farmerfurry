@@ -17,9 +17,15 @@ Un gato negro con bufanda roja cultiva, cosecha y vende en su granja, y sale por
 - Fuente pixelada: generada con `tools/gen_font.py` (sin dependencias de terceros). Iconos: mapas de bits en `scripts/ui/ui.gd`.
 
 ## Estado actual
-Solo existe la granja (siempre de noche). Herramientas en el granero: azada (arar), hoz (pasto), pico (rocas), hacha (árboles). Las expediciones y monstruos se quitaron por ahora.
+Granja con atardecer eterno y un bosque explorable (único bioma) al que se sale por la puerta del sur. Herramientas en el granero: azada (arar), hoz (pasto), pico (rocas), hacha (árboles). En el bosque hay monstruos (moco, lobo, hongo), botín y la escopeta en mano; si te derriban pierdes lo de esa salida.
 
 ## Ronda 7
 - Mochila: se abre/cierra con su boton (o I) y con la X; muestra cultivos, materiales, panales y semillas; toca un objeto y usa Poner/Tirar, o arrastralo fuera.
-- Parcelas: compra tierra en las 4 direcciones junto a tu campo; cuesta mas entre mas lejos del centro.
 - Luciernagas, mas niebla y cuervos que se comen los cultivos maduros: espantalos con la escopeta.
+
+## Ronda 8
+- Se quito la compra de parcelas (el campo vuelve a ser el bloque de 24).
+- Bosque explorable (`scripts/farm3d/forest.gd`, generador `scripts/world/forest_gen.gd`, viaje `scripts/farm/trip.gd`), con fundido entre escenas en `scripts/main.gd`.
+- Atardecer permanente (`DayCycle.SUNSET_CLOCK`), rampa de color calida, mira blanca.
+- Particulas nuevas: `scripts/gfx/fx3d.gd` (rafagas: polvo, chispas, plumas...), luciernagas con halo, polvo dorado y hojas, salpicaduras de lluvia, polvo al caminar, polen de panal.
+- Titulo: plano de la granja visto desde arriba, sin personaje.

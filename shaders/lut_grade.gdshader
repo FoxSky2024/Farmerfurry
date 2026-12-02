@@ -1,9 +1,9 @@
 shader_type canvas_item;
 // Gradacion por rampa de color, inspirada en LutLight2D (NullTale, MIT): la luminosidad
-// elige una banda y cada banda tiene su propio color. Sombras frias, luces calidas.
-uniform vec3 shadow_col : source_color = vec3(0.16, 0.14, 0.30);
-uniform vec3 mid_col : source_color = vec3(0.55, 0.60, 0.52);
-uniform vec3 light_col : source_color = vec3(1.0, 0.93, 0.74);
+// elige una banda y cada banda tiene su propio color. Sombras moradas, luces de atardecer.
+uniform vec3 shadow_col : source_color = vec3(0.24, 0.13, 0.26);
+uniform vec3 mid_col : source_color = vec3(0.68, 0.52, 0.44);
+uniform vec3 light_col : source_color = vec3(1.0, 0.80, 0.52);
 uniform float grades = 6.0;
 uniform float smooth_amount = 0.6;   // 0 = bandas duras, 1 = degradado
 uniform float strength = 0.55;

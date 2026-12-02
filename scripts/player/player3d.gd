@@ -6,6 +6,7 @@ const Models = preload("res://scripts/gfx/models.gd")
 const LowPoly = preload("res://scripts/gfx/lowpoly.gd")
 const Ps1Material = preload("res://scripts/gfx/ps1_material.gd")
 const Ps1Textures = preload("res://scripts/gfx/ps1_textures.gd")
+const Fx3D = preload("res://scripts/gfx/fx3d.gd")
 const ShotgunLogic = preload("res://scripts/combat/shotgun.gd")
 
 signal shot(origin: Vector3, directions: Array)
@@ -47,6 +48,7 @@ var _tool_name := ""
 var _tool_t := 0.0
 var reticle: Node3D
 var _ticks: Array[MeshInstance3D] = []
+var _dust: CPUParticles3D
 var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -102,6 +104,35 @@ func _ready() -> void:
 	_lamp_light.shadow_enabled = false
 	_lamp_light.position = Vector3(0, 1.4, 0.4)
 	add_child(_lamp_light)
+	_dust = CPUParticles3D.new()
+	_dust.amount = 14
+	_dust.lifetime = 0.55
+	_dust.local_coords = false
+	_dust.position = Vector3(0, 0.05, 0)
+	_dust.direction = Vector3.UP
+	_dust.spread = 50.0
+	_dust.initial_velocity_min = 0.2
+	_dust.initial_velocity_max = 0.7
+	_dust.gravity = Vector3(0, 0.4, 0)
+	var dm := BoxMesh.new()
+	dm.size = Vector3(0.12, 0.12, 0.12)
+	var dmat := StandardMaterial3D.new()
+	dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dmat.vertex_color_use_as_albedo = true
+	dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.material = dmat
+	_dust.mesh = dm
+	var dg := Gradient.new()
+	dg.set_color(0, Color(0.78, 0.66, 0.5, 0.55))
+	dg.set_color(1, Color(0.78, 0.66, 0.5, 0.0))
+	_dust.color_ramp = dg
+	var dc := Curve.new()
+	dc.add_point(Vector2(0, 0.6))
+	dc.add_point(Vector2(1, 1.4))
+	_dust.scale_amount_curve = dc
+	_dust.emitting = false
+	_dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_dust)
 	add_to_group("player")
 
 ## Cabeceo de la escopeta durante la recarga: la levanta y la bombea, y vuelve a reposo.
@@ -172,6 +203,7 @@ func _physics_process(delta: float) -> void:
 	if moving:
 		facing = v.normalized()
 	move_and_slide()
+	_dust.emitting = Vector2(velocity.x, velocity.z).length() > 0.8
 	global_position.y = 0.0
 
 	if Input.is_action_just_pressed("lamp"):
@@ -212,7 +244,7 @@ func _build_reticle() -> void:
 	mat.render_priority = 10
 	for i in 4:
 		var b := LowPoly.new()
-		b.add_box(Vector3(0.05, 0.02, 0.16), Vector3.ZERO, Color("ff5a3c"))
+		b.add_box(Vector3(0.05, 0.02, 0.16), Vector3.ZERO, Color("ffffff"))
 		var m := MeshInstance3D.new()
 		m.mesh = b.build(mat)
 		m.rotation.y = i * PI / 2.0
@@ -263,7 +295,10 @@ func _try_shoot(aim: Vector2) -> void:
 	_push -= Vector3(aim.x, 0, aim.y) * RECOIL
 	_kick = 1.0
 	var dirs := ShotgunLogic.pellet_directions(aim, ShotgunLogic.pellets_for_level(shotgun_level), ShotgunLogic.SPREAD_DEG, _rng)
-	shot.emit(global_position + Vector3(0, 1.0, 0) + Vector3(aim.x, 0, aim.y) * 1.1, dirs)
+	var muzzle := global_position + Vector3(0, 1.0, 0) + Vector3(aim.x, 0, aim.y) * 1.1
+	Fx3D.burst(get_parent(), muzzle, "spark")
+	Fx3D.burst(get_parent(), muzzle, "smoke")
+	shot.emit(muzzle, dirs)
 	if ammo <= 0:
 		_reload_t = ShotgunLogic.RELOAD_TIME
 		message.emit("Recargando...")

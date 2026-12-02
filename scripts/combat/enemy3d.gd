@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 const Models = preload("res://scripts/gfx/models.gd")
 const GameData = preload("res://scripts/core/game_data.gd")
+const Fx3D = preload("res://scripts/gfx/fx3d.gd")
 const EnemyAI = preload("res://scripts/combat/enemy_ai.gd")
 
 signal died(pos: Vector3, drop: String)
@@ -105,10 +106,13 @@ func take_damage(amount: int, from: Vector3) -> void:
 	var away := position - from
 	away.y = 0.0
 	_knock = away.normalized() * 6.0
+	Fx3D.burst(get_parent(), global_position + Vector3(0, 0.7, 0), "slime" if type_id == "slime" else "blood", 0.6)
 	if hp <= 0:
 		var item := ""
 		if drop != "" and randf() < DROP_CHANCE:
 			item = drop
 		remove_from_group("enemies")
+		Fx3D.burst(get_parent(), global_position + Vector3(0, 0.6, 0), "puff", 1.5)
+		Fx3D.burst(get_parent(), global_position + Vector3(0, 0.6, 0), "slime" if type_id == "slime" else "blood", 1.6)
 		died.emit(position, item)
 		queue_free()

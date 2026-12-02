@@ -12,18 +12,6 @@ var index := 0
 var _bed: MeshInstance3D
 var _crop: MeshInstance3D
 var _shown := ""
-var _marker: MeshInstance3D
-
-## Marca discreta de "esta baldosa se puede comprar": cuatro esquinas.
-func set_buyable(on: bool) -> void:
-	if on and _marker == null:
-		_marker = _mesh("buyable", func() -> RefCounted:
-			var b := Models.plot_corners()
-			return b)
-		_marker.position.y = 0.02
-		add_child(_marker)
-	if _marker != null:
-		_marker.visible = on
 
 static func _mesh(key: String, builder: Callable) -> MeshInstance3D:
 	if not _meshes.has(key):

@@ -2,6 +2,7 @@ extends Node3D
 ## Cuervo: llega volando, se posa sobre un cultivo maduro y se lo come tras unos segundos.
 ## Huye si el jugador se acerca; muere de un perdigon (grupo "enemies").
 
+const Fx3D = preload("res://scripts/gfx/fx3d.gd")
 const Models = preload("res://scripts/gfx/models.gd")
 const LowPoly = preload("res://scripts/gfx/lowpoly.gd")
 
@@ -43,6 +44,7 @@ func take_damage(_amount: int, _from: Vector3) -> void:
 	if not alive:
 		return
 	alive = false
+	Fx3D.burst(get_parent(), global_position + Vector3(0, 0.3, 0), "feather", 1.5)
 	scared.emit()
 	queue_free()
 

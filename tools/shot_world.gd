@@ -10,14 +10,17 @@ func _ready() -> void:
 	var farm: Node = load("res://scripts/farm3d/farm.gd").new()
 	add_child(farm)
 	await get_tree().process_frame
-	farm.view.fixed_time = 0.0
 	farm.player.position = Vector3(14, 0, 14)
 	farm.player.facing = Vector2(0, -1)
 	farm.weather.set_kind("clear")
 	for i in 80:
 		farm.weather.step(0.5)
-	if OS.get_cmdline_user_args().size() > 1:
+	var extra := OS.get_cmdline_user_args()
+	if extra.size() > 1 and extra[1] == "inv":
 		farm._open_inventory()
+	if extra.size() > 1 and extra[1] == "gate":
+		farm.player.position = Vector3(6.1, 0, 17.4)
+		farm.player.facing = Vector2(0, 1)
 	farm._flash = 0.0
 	await get_tree().create_timer(1.6).timeout
 	get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0])

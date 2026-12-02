@@ -12,7 +12,7 @@ func _ready() -> void:
 	load_game()
 
 func _process(delta: float) -> void:
-	state["clock"] = DayCycle.NIGHT_CLOCK   # siempre de noche por ahora
+	state["clock"] = DayCycle.SUNSET_CLOCK   # siempre atardecer por ahora
 
 func load_game() -> void:
 	state = SaveGame.read_file(SAVE_PATH)

@@ -3,6 +3,7 @@ extends Node3D
 
 var follow: Node3D
 var _p: CPUParticles3D
+var _splash: CPUParticles3D
 var _last := -1.0
 
 func _ready() -> void:
@@ -30,9 +31,34 @@ func _ready() -> void:
 	_p.mesh = mesh
 	_p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_p)
+	_splash = CPUParticles3D.new()
+	_splash.amount = 140
+	_splash.lifetime = 0.28
+	_splash.local_coords = false
+	_splash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_splash.emission_box_extents = Vector3(13, 0.02, 9)
+	_splash.direction = Vector3.UP
+	_splash.spread = 60.0
+	_splash.initial_velocity_min = 0.6
+	_splash.initial_velocity_max = 1.4
+	_splash.gravity = Vector3(0, -7, 0)
+	_splash.emitting = false
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.05, 0.05, 0.05)
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.albedo_color = Color(0.8, 0.88, 1.0, 0.6)
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.disable_fog = true
+	sm.material = smat
+	_splash.mesh = sm
+	_splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_splash)
 
 func set_amount(a: float) -> void:
 	_p.emitting = a > 0.02
+	_splash.emitting = a > 0.02
+	_splash.amount = int(30 + 110 * clampf(a, 0.0, 1.0))
 	if absf(a - _last) > 0.08:
 		_last = a
 		_p.amount = int(120 + 520 * clampf(a, 0.0, 1.0))
@@ -40,3 +66,4 @@ func set_amount(a: float) -> void:
 func _process(_delta: float) -> void:
 	if follow != null and is_instance_valid(follow):
 		global_position = follow.global_position + Vector3(0, 14, 0)
+		_splash.global_position = Vector3(follow.global_position.x, 0.08, follow.global_position.z)

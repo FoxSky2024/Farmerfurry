@@ -30,15 +30,18 @@ const CrowLogic = preload("res://scripts/farm/crows.gd")
 const Crow3D = preload("res://scripts/farm3d/crow3d.gd")
 const Fireflies3D = preload("res://scripts/farm3d/fireflies3d.gd")
 const InventoryUI = preload("res://scripts/ui/inventory.gd")
+signal to_forest
+
 const FLOOR_TOP := 0.06
 const PATH_TOP := 0.05
 
 const TILE := 2.0
 const FARM_W := 14
 const FARM_H := 10
-const SENDERO := Rect2(4.6, 7.0, 3.0, 9.4)   # el sendero de piedras no se puede arar
 const FOG := Color("a9b7b2")
 
+var preview := false       # true: solo el escenario, para el fondo del titulo (sin gato ni interfaz)
+var from_forest := false   # true: apareces junto a la puerta del bosque
 var view: Control
 var world: Node3D
 var player: CharacterBody3D
@@ -60,6 +63,7 @@ var weather: Weather
 var _rain: Node3D
 var _flash := 0.0
 var _growth_acc := 0.0
+var _preview_cam: Camera3D
 var _flies: Node3D
 var _inventory: Node
 var _hive_nodes: Array = []   # {node, index}
@@ -90,8 +94,11 @@ func _ready() -> void:
 	world.add_child(flies)
 	_flies = flies
 
+	if preview:
+		_setup_preview()
+		return
 	player = Player3D.new()
-	player.position = Vector3(17, 0, 17)
+	player.position = Vector3(6.1, 0, 17.6) if from_forest else Vector3(17, 0, 17)
 	world.add_child(player)
 	var cam := CameraRig.new()
 	cam.target = player
@@ -129,6 +136,25 @@ func _ready() -> void:
 	_fix_selected_seed()
 	refresh_all()
 
+## Vista de plano para el titulo: camara casi cenital sobre toda la granja, sin personaje.
+func _setup_preview() -> void:
+	_preview_cam = Camera3D.new()
+	_preview_cam.fov = 38.0
+	_preview_cam.near = 2.0
+	_preview_cam.far = 120.0
+	world.add_child(_preview_cam)
+	_preview_cam.current = true
+	view.set_fog(FOG, 16.0, 110.0)   # desde arriba la niebla no debe tapar la granja
+	_flies.position = Vector3(14, 0.9, 10)
+	_flies.follow = null
+	_rain.follow = null
+	_update_preview_cam()
+
+func _update_preview_cam() -> void:
+	var sway := sin(_t * 0.25) * 2.0
+	_preview_cam.position = Vector3(14.0 + sway, 36.0, 17.5)
+	_preview_cam.look_at(Vector3(14.0 + sway * 0.3, 0.0, 9.5), Vector3.UP)
+
 func tile_center(tx: int, ty: int) -> Vector3:
 	return Vector3((tx + 0.5) * TILE, 0, (ty + 0.5) * TILE)
 
@@ -162,6 +188,8 @@ func _build_fence() -> void:
 	var seg := Models.prop("fence")
 	for x in FARM_W:
 		for z in [0, FARM_H]:
+			if z == FARM_H and x in [2, 3]:
+				continue   # la puerta al bosque
 			var m := Models.node(seg, "wood")
 			m.position = Vector3((x + 0.5) * TILE, FLOOR_TOP, z * TILE)
 			world.add_child(m)
@@ -193,24 +221,13 @@ func _build_props() -> void:
 	door.position = Vector3(5, FLOOR_TOP, 7.2)
 	world.add_child(door)
 	_interactables.append({"kind": "barn", "node": door, "radius": 1.8})
+	_build_forest_gate()
 	_prop("box", "wood", Vector3(23, FLOOR_TOP, 7), Vector3(1.4, 1, 1.0), "box")
 	_prop("chest", "wood", Vector3(23, FLOOR_TOP, 15), Vector3(1.2, 1, 0.8), "chest")
 
-func tile_blocked(gx: int, gy: int) -> bool:
-	var r := Rect2(gx * TILE, gy * TILE, TILE, TILE).grow(-0.35)
-	if r.intersects(SENDERO):
-		return true
-	for w in _solids:
-		if r.intersects(w):
-			return true
-	return false
-
 func _build_plots() -> void:
-	for i in PlotGrid.COLS * PlotGrid.ROWS:
+	for i in PlotGrid.core_indices():
 		var c := PlotGrid.cell(i)
-		var owned: bool = i in GameState.state["owned"]
-		if not owned and tile_blocked(c.x, c.y):
-			continue   # ahi hay un edificio, el pozo, una troncos...: no es terreno de cultivo
 		var n: Node3D = Plot3D.new()
 		n.index = i
 		n.position = tile_center(c.x, c.y) + Vector3(0, FLOOR_TOP, 0)
@@ -218,16 +235,22 @@ func _build_plots() -> void:
 		plot_nodes.append(n)
 		_centers[i] = Vector2(n.position.x, n.position.z)
 
+func _build_forest_gate() -> void:
+	var b := LowPoly.new()
+	b.add_box(Vector3(0.35, 2.2, 0.35), Vector3(-1.6, 1.1, 0), Color("6b4a2c"))
+	b.add_box(Vector3(0.35, 2.2, 0.35), Vector3(1.6, 1.1, 0), Color("6b4a2c"))
+	b.add_box(Vector3(3.9, 0.3, 0.4), Vector3(0, 2.2, 0), Color("7a5634"))
+	b.add_box(Vector3(1.4, 0.5, 0.1), Vector3(0, 1.75, 0.2), Color("e8d9a8"))
+	var gate := _add(b, "wood", Vector3(6.1, FLOOR_TOP, 19.55))
+	_interactables.append({"kind": "forest", "node": gate, "radius": 2.0})
+
 func _build_details() -> void:
 	FarmDetails.new().build(world, _wall, FLOOR_TOP)
 
 func refresh_all() -> void:
 	var plots: Array = GameState.state["plots"]
-	var owned: Array = GameState.state["owned"]
 	for node in plot_nodes:
 		node.refresh(plots[node.index])
-		var c := PlotGrid.cell(node.index)
-		node.set_buyable(not (node.index in owned) and PlotGrid.touches_owned(owned, c.x, c.y))
 	hud.set_stats(GameState.state["day"], GameState.state["money"])
 	hud.set_tool(_tool())
 	_update_seed_label()
@@ -235,6 +258,9 @@ func refresh_all() -> void:
 # ---------------------------------------------------------------- interaccion
 func _process(delta: float) -> void:
 	_t += delta
+	if preview:
+		_update_preview_cam()
+		return
 	_update_world(delta)
 	_update_crows(delta)
 	if Input.is_action_just_pressed("inventory") and not _shop_open:
@@ -251,7 +277,7 @@ func _process(delta: float) -> void:
 	else:
 		_highlight.visible = true
 		_highlight.position = _target["pos"] + Vector3(0, 0.3, 0)
-		hud.set_prompt(_target["label"], _target.get("price", 0))
+		hud.set_prompt(_target["label"])
 	if Input.is_action_just_pressed("interact") and not _target.is_empty():
 		_interact(_target)
 
@@ -260,18 +286,12 @@ func _find_target() -> Dictionary:
 	var probe: Vector3 = player.position + Vector3(f.x, 0, f.y) * 1.1
 	var best := {}
 	var best_d := 1e9
-	var owned: Array = GameState.state["owned"]
 	for node in plot_nodes:
 		var d := probe.distance_to(node.position)
 		if d < 1.5 and d < best_d:
-			var c := PlotGrid.cell(node.index)
-			if node.index in owned:
-				best_d = d
-				best = {"kind": "plot", "index": node.index, "pos": node.position,
-					"label": _plot_label(GameState.state["plots"][node.index])}
-			elif PlotGrid.touches_owned(owned, c.x, c.y):
-				best_d = d
-				best = {"kind": "buy", "index": node.index, "pos": node.position, "label": "coin", "price": PlotGrid.price(c.x, c.y)}
+			best_d = d
+			best = {"kind": "plot", "index": node.index, "pos": node.position,
+				"label": _plot_label(GameState.state["plots"][node.index])}
 	if not best.is_empty() and best["label"] == "":
 		best = {}
 		best_d = 1e9
@@ -288,7 +308,7 @@ func _find_target() -> Dictionary:
 		if d < it["radius"] and d < best_d:
 			best_d = d
 			best = {"kind": it["kind"], "pos": node.position, "it": it,
-				"label": {"box": "coin", "chest": "chest", "barn": "home"}.get(it["kind"], "hand")}
+				"label": {"box": "coin", "chest": "chest", "barn": "home", "forest": "play"}.get(it["kind"], "hand")}
 	return best
 
 func _plot_label(plot: Dictionary) -> String:
@@ -313,14 +333,6 @@ func _interact(target: Dictionary) -> void:
 			if r["message"] != "":
 				hud.toast(r["message"], 1.2)
 			_save_and_refresh()
-		"buy":
-			var c := PlotGrid.cell(target["index"])
-			var r := PlotGrid.buy(GameState.state, c.x, c.y, tile_blocked(c.x, c.y))
-			GameState.state = r["state"]
-			if r["message"] == "Parcela comprada":
-				GameState.state["removed"].append_array(resources.clear_rect(Rect2(c.x * TILE, c.y * TILE, TILE, TILE)))
-			hud.toast(r["message"], 1.2)
-			_save_and_refresh()
 		"box":
 			var before: int = GameState.state["money"]
 			GameState.state = Economy.sell_all(GameState.state)
@@ -331,6 +343,9 @@ func _interact(target: Dictionary) -> void:
 			_open_menu(ShopScene.new())
 		"barn":
 			_open_menu(BarnMenu.new())
+		"forest":
+			GameState.save_game()
+			to_forest.emit()
 		"drop":
 			GameState.state = Placement.pickup_drop(GameState.state, target["it"]["id"])
 			_remove_interactable(target["it"])

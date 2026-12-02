@@ -5,8 +5,10 @@ extends RefCounted
 const DAY_SECONDS := 300.0
 const START := 0.30
 
-## Por ahora el juego es siempre de noche: el reloj queda fijo poco despues de medianoche.
-const NIGHT_CLOCK := 0.02
+## Por ahora el juego es un atardecer eterno: el reloj queda fijo con el sol casi en el horizonte.
+const SUNSET_CLOCK := 0.745
+const SUNSET_AMBIENT := Color(0.95, 0.70, 0.62)
+const SUNSET_FOG := Color(1.0, 0.66, 0.42)
 const NIGHT_AMBIENT := Color(0.17, 0.18, 0.28)
 const DAY_AMBIENT := Color(0.62, 0.64, 0.68)
 const NIGHT_FOG := Color(0.02, 0.03, 0.07)
@@ -33,18 +35,18 @@ static func dusk_amount(t: float) -> float:
 	return clampf(1.0 - absf(h) / 0.35, 0.0, 1.0)
 
 static func ambient(t: float) -> Color:
-	return NIGHT_AMBIENT.lerp(DAY_AMBIENT, daylight(t))
+	return NIGHT_AMBIENT.lerp(DAY_AMBIENT, daylight(t)).lerp(SUNSET_AMBIENT, dusk_amount(t) * 0.85)
 
 static func fog_color(t: float, day_fog: Color) -> Color:
 	var c := NIGHT_FOG.lerp(day_fog, daylight(t))
-	return c.lerp(DUSK * 0.8, dusk_amount(t) * 0.35)
+	return c.lerp(SUNSET_FOG, dusk_amount(t) * 0.8)
 
 static func sun_energy(t: float) -> float:
-	return lerpf(0.22, 1.15, daylight(t))
+	return lerpf(0.22, 1.15, daylight(t)) + dusk_amount(t) * 0.75
 
 static func sun_color(t: float) -> Color:
 	var c := MOON.lerp(SUN, daylight(t))
-	return c.lerp(DUSK, dusk_amount(t) * 0.7)
+	return c.lerp(DUSK, dusk_amount(t) * 0.95)
 
 ## (cabeceo, giro) en grados para una DirectionalLight3D. El sol sale por -X, a mediodia viene del
 ## fondo (las sombras caen hacia la camara) y se pone por +X; la luna sigue el mismo giro.
