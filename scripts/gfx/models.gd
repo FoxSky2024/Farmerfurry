@@ -75,6 +75,9 @@ static func tool(name: String) -> LowPoly:
 		"pickaxe":
 			b.add_box(Vector3(0.7, 0.07, 0.07), Vector3(0, 0.0, 0.58), metal)
 			b.add_pyramid(Vector3(0.1, 0.16, 0.1), Vector3(-0.38, 0.0, 0.58), metal)
+		"rod":
+			b.add_box(Vector3(0.03, 0.03, 0.9), Vector3(0, 0.1, 0.95), handle)
+			b.add_box(Vector3(0.05, 0.05, 0.08), Vector3(0, 0.1, 1.42), Color("d8402e"))
 		_:
 			b.add_box(Vector3(0.05, 0.3, 0.2), Vector3(0, -0.15, 0.6), metal)
 	return b

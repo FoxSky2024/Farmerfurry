@@ -22,5 +22,5 @@ func test_harvest_gives_items_and_remembers_the_resource() -> void:
 	assert_true(g["inventory"].get("stone", 0) >= 1, "piedra")
 	assert_true(g["inventory"].get("wood", 0) >= 2, "conserva lo anterior")
 
-func test_every_tool_has_an_icon_and_the_list_is_four() -> void:
-	assert_eq(Tools.ALL.size(), 4, "cuatro herramientas")
+func test_every_tool_has_an_icon_and_the_list_is_five() -> void:
+	assert_eq(Tools.ALL.size(), 5, "cinco herramientas")

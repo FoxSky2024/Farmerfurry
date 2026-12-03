@@ -4,8 +4,10 @@ extends CanvasLayer
 ## Se cierra con el boton X o con el boton de mochila (la granja la abre y cierra).
 
 const Placement = preload("res://scripts/farm/placement.gd")
+const Tools = preload("res://scripts/farm/tools.gd")
 
 signal dropped(item_id: String)
+signal equipped(tool: String)
 signal closed
 
 const COLS := 5
@@ -123,8 +125,10 @@ func refresh() -> void:
 
 func _update_info() -> void:
 	var e := _selected_entry()
-	_put_btn.visible = not e.is_empty() and e["item"] == "hive"
-	_drop_btn.visible = not e.is_empty() and e["seed"] == ""
+	var is_tool: bool = not e.is_empty() and e["item"] in Tools.ALL
+	_put_btn.visible = not e.is_empty() and (e["item"] == "hive" or is_tool)
+	_put_btn.text = "Equipar" if is_tool else "Poner"
+	_drop_btn.visible = not e.is_empty() and e["seed"] == "" and Placement.droppable(e["item"])
 	if e.is_empty():
 		_info.text = "Toca un objeto" if not _slots.is_empty() and _slots[0]["entry"].size() > 0 else "La mochila esta vacia"
 	else:
@@ -138,6 +142,11 @@ func _selected_entry() -> Dictionary:
 func _use(_place: bool) -> void:
 	var e := _selected_entry()
 	if e.is_empty() or e["item"] == "":
+		return
+	if e["item"] in Tools.ALL:
+		equipped.emit(e["item"])
+		return
+	if not Placement.droppable(e["item"]):
 		return
 	dropped.emit(e["item"])
 	refresh()
@@ -166,7 +175,7 @@ func _input(event: InputEvent) -> void:
 			var e: Dictionary = _slots[_drag]["entry"]
 			_drag = -1
 			_ghost.visible = false
-			if not panel_rect().has_point(event.position):
+			if not panel_rect().has_point(event.position) and Placement.droppable(e["item"]):
 				dropped.emit(e["item"])
 				refresh()
 	elif event is InputEventMouseMotion and _drag >= 0:

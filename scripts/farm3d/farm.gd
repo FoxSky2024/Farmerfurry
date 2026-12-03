@@ -20,6 +20,8 @@ const Resources3D = preload("res://scripts/farm3d/resources3d.gd")
 const BarnMenu = preload("res://scripts/ui/barn.gd")
 const Pellet3D = preload("res://scripts/combat/pellet3d.gd")
 const FarmDetails = preload("res://scripts/farm3d/farm_details.gd")
+const Pond = preload("res://scripts/farm3d/pond.gd")
+const FishingSession = preload("res://scripts/farm3d/fishing_session.gd")
 const Weather = preload("res://scripts/world/weather.gd")
 const Growth = preload("res://scripts/farm/growth.gd")
 const Placement = preload("res://scripts/farm/placement.gd")
@@ -67,6 +69,7 @@ var _flies: Node3D
 var _inventory: Node
 var _flower_spots: Array = []
 var _butterflies: Node3D
+var _ponds: Array = []
 var _hive_nodes: Array = []   # {node, index}
 
 func _ready() -> void:
@@ -124,6 +127,7 @@ func _ready() -> void:
 	hud = HudScene.instantiate()
 	add_child(hud)
 	hud.seed_cycle_pressed.connect(_cycle_seed)
+	hud.tool_cycle_pressed.connect(_cycle_tool)
 	# La escopeta sigue disponible (sin monstruos por ahora): se saca con su boton.
 	hud.set_combat_visible(true)
 	player.enable_combat(GameState.state["shotgun_level"])
@@ -246,6 +250,11 @@ func _build_forest_gate() -> void:
 func _build_details() -> void:
 	var details := FarmDetails.new()
 	details.build(world, _wall, FLOOR_TOP)
+	var pond := Pond.new()
+	pond.rect = FarmDetails.POND
+	world.add_child(pond)
+	pond.build(FLOOR_TOP, _wall)
+	_ponds.append(pond)
 	_flower_spots = details.flower_spots
 
 func refresh_all() -> void:
@@ -302,6 +311,11 @@ func _find_target() -> Dictionary:
 		if rd < best_d:
 			best_d = rd
 			best = {"kind": "resource", "entry": res, "pos": res["node"].position, "label": tool}
+	if best.is_empty() and tool == "rod":
+		for pd in _ponds:
+			if pd.near(Vector2(probe.x, probe.z), 0.6):
+				var c: Vector2 = pd.center()
+				best = {"kind": "water", "pos": Vector3(c.x, FLOOR_TOP, c.y), "label": "rod", "pond": pd}
 	for it in _interactables:
 		var node: Node3D = it["node"]
 		var d := probe.distance_to(node.position)
@@ -365,6 +379,8 @@ func _interact(target: Dictionary) -> void:
 			_rebuild_hives()
 			hud.toast("Recogiste el panal", 1.0)
 			_save_and_refresh()
+		"water":
+			_start_fishing(target["pond"])
 		"resource":
 			var e: Dictionary = target["entry"]
 			player.punch(_tool())
@@ -381,6 +397,42 @@ func _on_player_shot(origin: Vector3, dirs: Array) -> void:
 		pellet.dir = d
 		pellet.is_blocked = func(_p) -> bool: return false
 		world.add_child(pellet)
+
+## Pesca: lanza al punto del agua mas cercano a donde miras; el jugador se queda quieto hasta terminar.
+func _start_fishing(pd: Node) -> void:
+	var f: Vector2 = player.facing
+	var spot := Vector2(player.position.x, player.position.z) + f * 2.4
+	var r: Rect2 = pd.rect.grow(-0.7)
+	spot = Vector2(clampf(spot.x, r.position.x, r.end.x), clampf(spot.y, r.position.y, r.end.y))
+	var s := FishingSession.new()
+	s.world = world
+	s.player = player
+	s.spot = Vector3(spot.x, FLOOR_TOP + 0.12, spot.y)
+	_shop_open = true
+	player.set_physics_process(false)
+	player.velocity = Vector3.ZERO
+	player.punch("rod")
+	add_child(s)
+	s.message.connect(func(t: String) -> void: hud.toast(t, 1.2))
+	s.finished.connect(func(fish: String) -> void:
+		_shop_open = false
+		player.set_physics_process(true)
+		if fish != "":
+			var inv: Dictionary = GameState.state["inventory"]
+			inv[fish] = inv.get(fish, 0) + 1
+			hud.toast("Pescaste: %s" % GameData.items().get(fish, {}).get("name", fish), 1.8)
+		_save_and_refresh())
+	s.start()
+
+func _equip(tool: String) -> void:
+	if not Tools.owns(GameState.state, tool):
+		return
+	GameState.state["tool"] = tool
+	hud.set_tool(tool)
+	GameState.save_game()
+
+func _cycle_tool() -> void:
+	_equip(Tools.cycle(GameState.state, 1))
 
 func _tool() -> String:
 	return GameState.state.get("tool", "hoe")
@@ -494,6 +546,9 @@ func _open_inventory() -> void:
 	_inventory = InventoryUI.new()
 	add_child(_inventory)
 	_inventory.dropped.connect(_on_item_dropped)
+	_inventory.equipped.connect(func(t: String) -> void:
+		_equip(t)
+		_inventory.refresh())
 	_inventory.closed.connect(func() -> void: _inventory = null)
 
 func _on_item_dropped(item: String) -> void:

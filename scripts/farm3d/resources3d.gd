@@ -18,7 +18,9 @@ func build(world: Node3D, removed: Array, floor_top: float) -> void:
 	var taken: Array[Vector2] = []
 	for kind in COUNTS:
 		for i in COUNTS[kind]:
-			var p := _free_spot(rng, taken, 1.6 if kind != "grass" else 0.9)
+			var p := _free_spot(rng, taken, 0.9 if kind == "grass" else (1.2 if kind == "tree" else 1.6))
+			if p.x < -40.0:
+				continue   # no hubo sitio libre
 			var id := "%s:%d" % [kind, i]   # la posicion se sortea siempre, haya o no sido cortado
 			if id in removed:
 				continue
@@ -43,9 +45,9 @@ func build(world: Node3D, removed: Array, floor_top: float) -> void:
 			entries.append({"id": id, "kind": kind, "node": root, "hits": 0})
 
 func _free_spot(rng: RandomNumberGenerator, taken: Array[Vector2], gap: float) -> Vector2:
-	for _try in 60:
+	for _try in 240:
 		var p := Vector2(rng.randf_range(AREA.position.x, AREA.end.x), rng.randf_range(AREA.position.y, AREA.end.y))
-		var ok := true
+		var ok := not FarmDetails.POND.grow(1.0).has_point(p)
 		for r in FarmDetails.KEEP_CLEAR:
 			if r.grow(0.6).has_point(p):
 				ok = false

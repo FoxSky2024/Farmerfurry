@@ -4,6 +4,7 @@ const DayCycle = preload("res://scripts/world/day_cycle.gd")
 const PlotGrid = preload("res://scripts/farm/plot_grid.gd")
 ## Serializacion del estado de la partida. Sin dependencias de escena.
 
+const Tools = preload("res://scripts/farm/tools.gd")
 const GameData = preload("res://scripts/core/game_data.gd")
 
 const PLOT_COUNT := 140
@@ -28,7 +29,7 @@ static func default_state() -> Dictionary:
 		"seeds": {"wheat": 2, "carrot": 3},
 		"plots": plots,
 		"owned": PlotGrid.core_indices(),
-		"inventory": {},
+		"inventory": {"hoe": 1, "sickle": 1, "pickaxe": 1, "axe": 1, "rod": 1},
 		"shotgun_level": 1,
 	}
 
@@ -50,6 +51,7 @@ static func parse(text: String) -> Dictionary:
 	merged.erase("lamps")   # los faroles se quitaron
 	merged["clock"] = DayCycle.SUNSET_CLOCK   # siempre atardecer
 	merged["trip"] = {}
+	merged = Tools.ensure_owned(merged)
 	# Guardados con 24 parcelas: pasan al bloque central de la cuadricula nueva.
 	if merged["plots"].size() == 24:
 		var grown: Array = default_state()["plots"]

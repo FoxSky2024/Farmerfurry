@@ -9,11 +9,15 @@ static func item_list(inv: Dictionary) -> Array:
 	ids.sort()
 	return ids
 
+## Las herramientas no se tiran ni se venden.
+static func droppable(item: String) -> bool:
+	return not item in ["hoe", "sickle", "pickaxe", "axe", "rod"]
+
 ## Nombre del icono de pixel de un objeto.
 static func icon_for(item: String) -> String:
 	if GameData.crops().has(item):
 		return item
-	return item if item in ["herb", "stone", "wood", "hive", "honey"] else "seed"
+	return item if item in ["herb", "stone", "wood", "hive", "honey", "hoe", "sickle", "pickaxe", "axe", "rod"] else ("fish" if item in ["carp", "trout", "catfish", "golden_fish"] else "seed")
 
 static func _remove(inv: Dictionary, item: String, qty: int) -> bool:
 	if inv.get(item, 0) < qty:
@@ -73,5 +77,5 @@ static func label_for(e: Dictionary) -> String:
 	if e["seed"] != "":
 		return "Semillas de " + String(GameData.get_crop(e["seed"]).get("name", e["seed"]))
 	var id: String = e["item"]
-	return NAMES.get(id, String(GameData.get_crop(id).get("name", id)))
+	return NAMES.get(id, String(GameData.get_crop(id).get("name", GameData.items().get(id, {}).get("name", id))))
 

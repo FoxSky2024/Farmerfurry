@@ -18,6 +18,8 @@ const KEEP_CLEAR: Array[Rect2] = [
 	Rect2(4.6, 7.0, 3.0, 9.4),     # sendero de piedras
 ]
 const FARM := Rect2(0.8, 0.8, 26.4, 18.4)
+## Estanque de la granja (se reparte nada encima).
+const POND := Rect2(12.4, 1.4, 5.6, 3.4)
 
 var _world: Node3D
 var _wall: Callable
@@ -36,6 +38,8 @@ func build(world: Node3D, wall: Callable, floor_top: float) -> void:
 	_scatter_outside()
 
 func _clear(p: Vector2, pad: float = 0.0) -> bool:
+	if POND.grow(pad + 0.8).has_point(p):
+		return false
 	for r in KEEP_CLEAR:
 		if r.grow(pad).has_point(p):
 			return false

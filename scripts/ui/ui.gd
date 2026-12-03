@@ -52,6 +52,7 @@ const GUN_ICON := {
 const TOOL_ICONS := {
 	"sickle": ["..ggg...", ".g...g..", "g.....g.", "......g.", "..b..g..", "...bg...", "....b...", "...b...."],
 	"pickaxe": ["..gggg..", ".g..b.g.", "g...b..g", "....b...", "....b...", "....b...", "....b...", "....b..."],
+	"rod": ["......b.", ".....b.b", "....b..b", "...b...b", "..b....y", ".b......", "b.......", "b......."],
 	"axe": ["...ggg..", "..gggg..", "..ggbg..", "...gb...", "...b....", "...b....", "...b....", "...b...."],
 }
 const ITEM_ICONS := {
@@ -59,6 +60,7 @@ const ITEM_ICONS := {
 	"stone": ["........", "........", "..gggg..", ".gggwgg.", "gggggggg", "gggggggg", ".gggggg.", "........"],
 	"wood": ["........", ".bbbbbb.", "bobbbbbb", "boobbbbb", "bobbbbbb", ".bbbbbb.", "........", "........"],
 	"hive": ["...oo...", "..oooo..", ".yyyyyy.", "yyyyyyyy", "yykkkkyy", "yyyyyyyy", ".yyyyyy.", ".b....b."],
+	"fish": ["........", "...uuuu.", ".uuuuuu.", "uuwuuuu.", ".uuuuuu.", "...uuuu.", "......u.", "........"],
 	"honey": ["..wwww..", "..bbbb..", ".oooooo.", "oyyyyyyo", "oyywwyyo", "oyyyyyyo", ".oyyyyo.", "..oooo.."],
 	"bag": ["..bbbb..", ".bbbbbb.", "bbbbbbbb", "bwbbbbwb", "bbyyybbb", "bbyoybbb", "bbbbbbbb", ".bbbbbb."],
 }

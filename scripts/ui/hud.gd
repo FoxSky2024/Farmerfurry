@@ -8,6 +8,7 @@ const SettingsData = preload("res://scripts/core/settings_data.gd")
 const SettingsMenu = preload("res://scripts/ui/settings_menu.gd")
 
 signal seed_cycle_pressed
+signal tool_cycle_pressed
 
 var _seed_button: Button
 ## Corazones de vida con iconos de pixel.
@@ -98,6 +99,14 @@ func _ready() -> void:
 	_tool_icon.position = Vector2(1066, 100)
 	add_child(_tool_icon)
 	_tool_name = _label(Vector2(1112, 98), 22)
+	var tool_btn := Button.new()
+	tool_btn.flat = true
+	tool_btn.position = Vector2(1056, 92)
+	tool_btn.custom_minimum_size = Vector2(184, 48)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		tool_btn.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	tool_btn.pressed.connect(func() -> void: tool_cycle_pressed.emit())
+	add_child(tool_btn)
 
 	_toast = _label(Vector2(0, 90), 26)
 	_toast.size = Vector2(1280, 40)
