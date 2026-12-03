@@ -11,7 +11,7 @@ const KEYS := {
 	"lamp": [KEY_Q],
 	"equip": [KEY_R],
 	"inventory": [KEY_I],
-	"roll": [KEY_SHIFT, KEY_C],
+	"parry": [KEY_SHIFT, KEY_C],
 }
 
 static func ensure() -> void:

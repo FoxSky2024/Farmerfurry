@@ -39,3 +39,4 @@ Granja con atardecer eterno y un bosque explorable (único bioma) al que se sale
 ## Ronda 10
 - Herramientas dentro de la mochila (Equipar), caña y pesca estilo Stardew en estanques con agua que refleja luz y sombras.
 - Mundo abierto: la valla tiene cuatro puertas y fuera hay un mapa grande con arboles, rocas y cesped que se recolectan con las herramientas, estanques, slimes y cesped corto. Ya no hay pantalla de bosque aparte; lo recogido fuera se pierde si te derriban antes de volver a la granja.
+- Parry (Shift/C o botón escudo): pulsar casi a la vez del golpe lo anula y da una bala azul de más daño.

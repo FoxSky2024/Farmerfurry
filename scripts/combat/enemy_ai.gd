@@ -37,3 +37,7 @@ static func jump_target(pos: Vector2, target: Vector2, max_range: float) -> Vect
 ## Altura del salto en el instante t (0 a 1): una parabola que llega a `peak` a mitad de camino.
 static func jump_height(t: float, peak: float) -> float:
 	return 4.0 * peak * t * (1.0 - t)
+
+## Altura maxima del salto: mas alto cuando hay un obstaculo que saltar.
+static func jump_peak(blocked: bool) -> float:
+	return 2.6 if blocked else 1.7

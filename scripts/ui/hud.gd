@@ -33,6 +33,7 @@ var _ammo: Control
 var _tool_icon: TextureRect
 var _tool_name: Label
 var _equip: Control
+var _blue_pips: Array[TextureRect] = []
 var _action_buttons := {}
 
 func _ready() -> void:
@@ -76,6 +77,12 @@ func _ready() -> void:
 		pip.position = Vector2(i * 48, 0)
 		_ammo.add_child(pip)
 		_pips.append(pip)
+	for i in 3:
+		var bp := Ui.icon_rect("shell", 4, true, Color("5aa8ff"))
+		bp.position = Vector2(i * 38, 52)
+		bp.visible = false
+		_ammo.add_child(bp)
+		_blue_pips.append(bp)
 	_reload = Label.new()
 	_reload.position = Vector2(110, 6)
 	Ui.style(_reload, 22, Color("f2c94c"), 6)
@@ -146,6 +153,30 @@ func set_ammo(loaded: int, reload_left: float) -> void:
 	for i in _pips.size():
 		_pips[i].texture = Ui.icon("shell" if i < loaded else "shell_empty", 5)
 	_reload.text = "%.1f s" % reload_left if reload_left > 0.0 else ""
+
+## Balas azules ganadas con el parry (se ven bajo el cargador).
+func set_blue(count: int) -> void:
+	for i in _blue_pips.size():
+		_blue_pips[i].visible = i < count
+
+## Texto grande que aparece en el centro y se desvanece (p. ej. PARRY).
+func popup(text: String, color: Color = Color("5aa8ff")) -> void:
+	var l := Label.new()
+	l.text = text
+	l.size = Vector2(1280, 90)
+	l.position = Vector2(0, 230)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Ui.style(l, 66, color, 8)
+	l.pivot_offset = Vector2(640, 45)
+	l.scale = Vector2(0.4, 0.4)
+	add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector2(1.15, 1.15), 0.12)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.08)
+	tw.tween_interval(0.45)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
 
 func set_seed(crop_id: String, count: int) -> void:
 	_seed_button.icon = Ui.icon(crop_id, 4, true)

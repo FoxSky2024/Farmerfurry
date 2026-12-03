@@ -10,7 +10,7 @@ const LandingMarker = preload("res://scripts/combat/landing_marker.gd")
 
 signal died(pos: Vector3, drop: String)
 
-const JUMP_TIME := 0.7
+const JUMP_TIME := 0.55
 const JUMP_PEAK := 1.7
 const LAND_TIME := 0.25
 const HIT_RADIUS := 0.85
@@ -35,6 +35,7 @@ var _to := Vector3.ZERO
 var _hurt := 0.0
 var _knock := Vector3.ZERO
 var _clock := 0.0
+var _blocked := false
 
 func setup(id: String) -> void:
 	type_id = id
@@ -93,7 +94,7 @@ func _rest(delta: float) -> void:
 	_visual.scale = Vector3(1.0 + breathe, 1.0 - breathe, 1.0 + breathe)
 	_t -= delta
 	var dist := _distance_to_target()
-	if _t <= 0.0 and dist < 14.0:
+	if _t <= 0.0 and dist < 22.0:
 		_begin_windup()
 
 func _begin_windup() -> void:
@@ -102,9 +103,9 @@ func _begin_windup() -> void:
 	var aim := EnemyAI.jump_target(here, there, hop_range)
 	# si hay un muro en el camino, el salto se queda corto
 	var motion := Vector3(aim.x - here.x, 0, aim.y - here.y)
-	var hit := move_and_collide(motion, true)
-	if hit != null:
-		motion = hit.get_travel() * 0.85
+	# Los obstaculos se saltan por encima: solo hay que caer en un sitio libre.
+	_blocked = move_and_collide(motion, true) != null
+	motion = _free_landing(motion)
 	_from = global_position
 	_to = _from + motion
 	_to.y = 0.0
@@ -115,6 +116,22 @@ func _begin_windup() -> void:
 	_marker.global_position = _to + Vector3(0, 0.05, 0)
 	_visual.rotation.y = atan2(motion.x, motion.z)
 
+## Acorta el salto hasta un punto donde no haya nada solido (un arbol, una roca).
+func _free_landing(motion: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sh := SphereShape3D.new()
+	sh.radius = 0.5
+	q.shape = sh
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	for i in 12:
+		var m := motion * (1.0 - i * 0.08)
+		q.transform = Transform3D(Basis.IDENTITY, global_position + m + Vector3(0, 0.7, 0))
+		if space.intersect_shape(q, 1).is_empty():
+			return m
+	return motion * 0.2
+
 func _wind(delta: float) -> void:
 	_t += delta
 	var p := clampf(_t / windup, 0.0, 1.0)
@@ -124,17 +141,19 @@ func _wind(delta: float) -> void:
 	if p >= 1.0:
 		_state = "jump"
 		_t = 0.0
+		collision_mask = 0   # en el aire pasa por encima de arboles y rocas
 
 func _jump(delta: float) -> void:
 	_t += delta
 	var p := clampf(_t / JUMP_TIME, 0.0, 1.0)
 	var flat := _from.lerp(_to, p)
-	global_position = Vector3(flat.x, EnemyAI.jump_height(p, JUMP_PEAK), flat.z)
+	global_position = Vector3(flat.x, EnemyAI.jump_height(p, EnemyAI.jump_peak(_blocked)), flat.z)
 	_visual.scale = Vector3(0.85, 1.25, 0.85)   # estirado en el aire
 	if is_instance_valid(_marker):
 		_marker.progress = 0.7 + 0.3 * p
 	if p >= 1.0:
 		global_position = Vector3(_to.x, 0.0, _to.z)
+		collision_mask = 1
 		_state = "land"
 		_t = 0.0
 		Fx3D.burst(get_parent(), global_position + Vector3(0, 0.1, 0), "puff", 1.2)

@@ -10,6 +10,8 @@ const PRESETS := {
 	"water": {"color": Color("8fc4f0"), "count": 14, "speed": 2.2, "life": 0.5, "size": 0.07, "gravity": -10.0},
 	"spark": {"color": Color("ffd77a"), "count": 12, "speed": 4.2, "life": 0.35, "size": 0.07, "gravity": -3.0, "glow": true},
 	"harvest": {"color": Color("ffe46a"), "count": 16, "speed": 3.2, "life": 0.8, "size": 0.08, "gravity": -2.5, "glow": true},
+	"fire": {"color": Color("ff9a2e"), "count": 22, "speed": 5.5, "life": 0.35, "size": 0.13, "gravity": 1.5, "glow": true},
+	"blue_fire": {"color": Color("5aa8ff"), "count": 26, "speed": 6.0, "life": 0.4, "size": 0.14, "gravity": 1.5, "glow": true},
 	"smoke": {"color": Color("c9c2b8"), "count": 7, "speed": 1.0, "life": 0.7, "size": 0.2, "gravity": 0.6},
 	"blood": {"color": Color("c0453a"), "count": 10, "speed": 3.2, "life": 0.5, "size": 0.09, "gravity": -11.0},
 	"feather": {"color": Color("24242c"), "count": 12, "speed": 2.6, "life": 1.1, "size": 0.1, "gravity": -2.0},
@@ -46,7 +48,7 @@ static func _material(glow: bool) -> StandardMaterial3D:
 	return _cache[key]
 
 ## Una rafaga en `pos` (coordenadas del mundo). `kind` elige colores y fuerza (ver PRESETS).
-static func burst(parent: Node, pos: Vector3, kind: String, scale := 1.0) -> CPUParticles3D:
+static func burst(parent: Node, pos: Vector3, kind: String, scale := 1.0, dir := Vector3.ZERO) -> CPUParticles3D:
 	if parent == null:
 		return null   # p. ej. en pruebas, sin escena
 	var d := preset(kind)
@@ -58,6 +60,9 @@ static func burst(parent: Node, pos: Vector3, kind: String, scale := 1.0) -> CPU
 	p.local_coords = false
 	p.direction = Vector3.UP
 	p.spread = 70.0
+	if dir != Vector3.ZERO:
+		p.direction = dir.normalized()   # un chorro hacia `dir` (disparos)
+		p.spread = 22.0
 	p.initial_velocity_min = d["speed"] * 0.5
 	p.initial_velocity_max = d["speed"]
 	p.gravity = Vector3(0, d["gravity"], 0)

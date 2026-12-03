@@ -12,7 +12,7 @@ const BUTTONS := {
 	"lamp": [Vector2(1098, 548), 40.0, "lantern"],
 	"equip": [Vector2(1098, 640), 40.0, "gun"],
 	"inventory": [Vector2(1145, 458), 36.0, "bag"],
-	"roll": [Vector2(1004, 600), 40.0, "roll"],
+	"parry": [Vector2(1004, 600), 40.0, "shield"],
 }
 
 ## [minimo, maximo, paso] de cada valor numerico.

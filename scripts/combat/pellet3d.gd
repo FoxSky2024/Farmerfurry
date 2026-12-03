@@ -12,16 +12,20 @@ const RANGE := 14.0
 const HIT_RADIUS := 0.8
 
 static var _mesh: ArrayMesh
+static var _mesh_blue: ArrayMesh
 
 var dir := Vector2.RIGHT
+var blue := false           # bala azul (parry): mas dano
+var damage := 1
 var is_blocked: Callable = func(_p: Vector2) -> bool: return false
 var _left := RANGE
 
 func _ready() -> void:
 	if _mesh == null:
 		_mesh = Models.pellet().build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE, {"emission": 1.0}))
+		_mesh_blue = Models.pellet().build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color(0.35, 0.6, 1.0), {"emission": 1.0}))
 	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh
+	mi.mesh = _mesh_blue if blue else _mesh
 	mi.scale = Vector3.ONE * 1.4
 	add_child(mi)
 
@@ -41,7 +45,7 @@ func _process(delta: float) -> void:
 		var ep := Vector2(e.global_position.x, e.global_position.z)
 		var closest := Geometry2D.get_closest_point_to_segment(ep, from, to)
 		if ep.distance_to(closest) < HIT_RADIUS:
-			e.take_damage(1, global_position)
+			e.take_damage(damage, global_position)
 			queue_free()
 			return
 

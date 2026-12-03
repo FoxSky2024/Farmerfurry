@@ -20,6 +20,7 @@ var _angle := 0.0
 var _body: Node3D
 var _wings: Array = []
 var _head: Node3D
+var _away := Vector3.ZERO     # punto lejano al que se va (o de donde vuelve)
 var _rng := RandomNumberGenerator.new()
 
 ## `spots`: sitios donde se posa (espantapajaros, troncos, rocas...); empieza en el `first`-esimo.
@@ -95,8 +96,31 @@ func _process(delta: float) -> void:
 			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 1.0 - exp(-5.0 * delta))
 			global_position = target
 			if _t > _rng.randf_range(3.0, 5.0):
-				_state = "landing"
 				_t = 0.0
+				if _rng.randf() < 0.4:
+					# A veces se va lejos de la granja y tarda en volver.
+					var a := _rng.randf() * TAU
+					_away = orbit_center + Vector3(cos(a), 0, sin(a)) * 70.0 + Vector3(0, 9.0, 0)
+					_state = "leaving"
+				else:
+					_state = "landing"
+		"leaving":
+			_flap(delta)
+			var tl := _away - global_position
+			rotation.y = lerp_angle(rotation.y, atan2(tl.x, tl.z), 1.0 - exp(-5.0 * delta))
+			global_position += tl.normalized() * minf(7.0 * delta, tl.length())
+			if tl.length() < 1.0:
+				visible = false
+				_state = "gone"
+				_wait = _rng.randf_range(25.0, 60.0)
+		"gone":
+			_wait -= delta
+			if _wait <= 0.0:
+				_choose_perch()
+				var b := _rng.randf() * TAU
+				global_position = perch + Vector3(cos(b), 0, sin(b)) * 70.0 + Vector3(0, 9.0, 0)
+				visible = true
+				_state = "landing"
 		"landing":
 			_flap(delta)
 			var to := perch - global_position

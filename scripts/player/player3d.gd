@@ -6,13 +6,15 @@ const Models = preload("res://scripts/gfx/models.gd")
 const LowPoly = preload("res://scripts/gfx/lowpoly.gd")
 const Ps1Material = preload("res://scripts/gfx/ps1_material.gd")
 const Ps1Textures = preload("res://scripts/gfx/ps1_textures.gd")
-const Roll = preload("res://scripts/player/roll.gd")
+const Parry = preload("res://scripts/player/parry.gd")
 const Fx3D = preload("res://scripts/gfx/fx3d.gd")
 const ShotgunLogic = preload("res://scripts/combat/shotgun.gd")
 
 signal shot(origin: Vector3, directions: Array)
 signal hurt(hp: int)
 signal died
+signal parried
+signal blue_changed(count: int)
 signal ammo_changed(loaded: int, reload_left: float)
 signal message(text: String)
 
@@ -38,9 +40,11 @@ var _material: ShaderMaterial
 var _fire_cd := 0.0
 var _reload_t := 0.0
 var _invuln := 0.0
-var _roll_t := 0.0           # segundos desde que empezo el rodar (0 = no rueda)
-var _roll_cd := 0.0
-var _roll_dir := Vector2.ZERO
+var _parry_t := 0.0          # segundos que le quedan a la ventana del parry
+var _parry_cd := 0.0
+var blue_shells := 0
+var last_shot_blue := false  # el ultimo disparo fue con bala azul (lo lee quien crea los perdigones)
+var _shield: MeshInstance3D
 var _flash := 0.0
 var _push := Vector3.ZERO
 var _kick := 0.0
@@ -201,28 +205,19 @@ func _physics_process(delta: float) -> void:
 		if _tool_t <= 0.0:
 			_refresh_hands()
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	_roll_cd = maxf(_roll_cd - delta, 0.0)
-	if Input.is_action_just_pressed("roll") and Roll.can_roll(_roll_cd, _roll_t):
-		_roll_dir = Roll.direction(v, facing)
-		_roll_t = 0.0001
-		Fx3D.burst(get_parent(), global_position + Vector3(0, 0.1, 0), "puff", 0.8)
-	var rolling := _roll_t > 0.0
-	if rolling:
-		_roll_t += delta
-		if _roll_t >= Roll.DURATION:
-			_roll_t = 0.0
-			_roll_cd = Roll.COOLDOWN
-			rolling = false
+	_parry_cd = maxf(_parry_cd - delta, 0.0)
+	if Input.is_action_just_pressed("parry") and Parry.can_start(_parry_cd, _parry_t):
+		_parry_t = Parry.WINDOW
+		_parry_cd = Parry.COOLDOWN
+	_parry_t = maxf(_parry_t - delta, 0.0)
+	_update_shield()
 	velocity = Vector3(v.x, 0, v.y) * SPEED + _push
-	if rolling:
-		velocity = Vector3(_roll_dir.x, 0, _roll_dir.y) * Roll.speed_at(_roll_t) + _push * 0.3
-		facing = _roll_dir
 	_push = _push.move_toward(Vector3.ZERO, 22.0 * delta)
 	var moving := v.length() > 0.05
 	if moving:
 		facing = v.normalized()
 	move_and_slide()
-	_dust.emitting = Vector2(velocity.x, velocity.z).length() > 0.8 or rolling
+	_dust.emitting = Vector2(velocity.x, velocity.z).length() > 0.8
 	global_position.y = 0.0
 
 	if Input.is_action_just_pressed("lamp"):
@@ -245,14 +240,6 @@ func _physics_process(delta: float) -> void:
 	visual.position.y = absf(sin(_t * 11.0)) * 0.09 if moving else sin(_t * 2.5) * 0.015
 	visual.rotation.x = 0.0
 	visual.scale = Vector3.ONE * (1.0 + (0.05 * sin(_t * 11.0) if moving else 0.0))
-	if rolling:
-		# Pique en picado: se lanza hacia delante estirado y bajo, con el morro hacia el suelo,
-		# y rebota al final para recuperar su forma.
-		var u := clampf(_roll_t / Roll.DURATION, 0.0, 1.0)
-		var k := sin(PI * u)
-		visual.rotation.x = 0.9 * k
-		visual.position.y = -0.1 * k
-		visual.scale = Vector3(1.0 - 0.2 * k, 1.0 - 0.4 * k, 1.0 + 0.7 * k)
 	_muzzle.visible = _flash > 0.0
 	gun.rotation.x = (gun_pitch(_reload_t, ShotgunLogic.RELOAD_TIME) if _reload_t > 0.0 else 0.0) - _kick * 0.35
 	var hit_t := maxf(_invuln - 0.85, 0.0) / 0.15
@@ -314,8 +301,6 @@ func _aim_direction() -> Vector2:
 		ShotgunLogic.AIM_CONE_DEG, ShotgunLogic.AIM_RANGE)
 
 func _try_shoot(aim: Vector2) -> void:
-	if _roll_t > 0.0:
-		return
 	var r := ShotgunLogic.try_fire(ammo)
 	if not r["fired"]:
 		return
@@ -324,15 +309,45 @@ func _try_shoot(aim: Vector2) -> void:
 	_flash = 0.1
 	_push -= Vector3(aim.x, 0, aim.y) * RECOIL
 	_kick = 1.0
+	var blue := Parry.use_blue(blue_shells)
+	last_shot_blue = blue["used"]
+	if blue["used"]:
+		blue_shells = blue["left"]
+		blue_changed.emit(blue_shells)
 	var dirs := ShotgunLogic.pellet_directions(aim, ShotgunLogic.pellets_for_level(shotgun_level), ShotgunLogic.SPREAD_DEG, _rng)
 	var muzzle := global_position + Vector3(0, 1.0, 0) + Vector3(aim.x, 0, aim.y) * 1.1
-	Fx3D.burst(get_parent(), muzzle, "spark")
-	Fx3D.burst(get_parent(), muzzle, "smoke")
+	var flame := Vector3(aim.x, 0.1, aim.y)
+	Fx3D.burst(get_parent(), muzzle, "blue_fire" if last_shot_blue else "fire", 1.0, flame)
+	Fx3D.burst(get_parent(), muzzle, "smoke", 1.0, flame)
 	shot.emit(muzzle, dirs)
 	if ammo <= 0:
 		_reload_t = ShotgunLogic.RELOAD_TIME
 		message.emit("Recargando...")
 	ammo_changed.emit(ammo, _reload_t)
+
+## Anillo de escudo mientras dura la ventana del parry.
+func _update_shield() -> void:
+	if _shield == null:
+		var ring := CylinderMesh.new()
+		ring.top_radius = 1.0
+		ring.bottom_radius = 1.0
+		ring.height = 0.04
+		ring.radial_segments = 14
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.45, 0.7, 1.0, 0.5)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.disable_fog = true
+		ring.material = m
+		_shield = MeshInstance3D.new()
+		_shield.mesh = ring
+		_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_shield.position.y = 0.6
+		add_child(_shield)
+	_shield.visible = _parry_t > 0.0
+	if _parry_t > 0.0:
+		var k := 1.0 - _parry_t / Parry.WINDOW
+		_shield.scale = Vector3.ONE * lerpf(0.7, 1.5, k)
 
 ## Despierta de nuevo (tras ser derribado) en `pos`, con la vida llena.
 func revive(pos: Vector3) -> void:
@@ -344,7 +359,15 @@ func revive(pos: Vector3) -> void:
 	hurt.emit(hp)
 
 func take_hit(damage: int, from: Vector3) -> void:
-	if _invuln > 0.0 or hp <= 0 or Roll.invulnerable(_roll_t):
+	if _invuln > 0.0 or hp <= 0:
+		return
+	if Parry.active(_parry_t):
+		_parry_t = 0.0
+		_invuln = 0.5
+		blue_shells = Parry.add_blue(blue_shells)
+		blue_changed.emit(blue_shells)
+		Fx3D.burst(get_parent(), global_position + Vector3(0, 1.0, 0), "blue_fire", 1.4)
+		parried.emit()
 		return
 	hp = maxi(hp - damage, 0)
 	_invuln = 1.0

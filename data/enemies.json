@@ -1,3 +1,11 @@
 {
-  "slime": {"name": "Moco morado", "hp": 3, "damage": 1, "drop": "herb", "hop_range": 5.0, "windup": 0.6, "rest": 0.9}
+  "slime": {
+    "name": "Moco morado",
+    "hp": 3,
+    "damage": 1,
+    "drop": "herb",
+    "hop_range": 6.5,
+    "windup": 0.45,
+    "rest": 0.45
+  }
 }

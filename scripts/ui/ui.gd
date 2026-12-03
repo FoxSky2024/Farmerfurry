@@ -21,7 +21,7 @@ const ICONS := {
 	"post": ["..yyy...", ".yyyyy..", "..yyy...", "...b....", "...b....", "...b....", "...b....", "..bbb..."],
 	"shell": ["........", "..rrrr..", ".rrrrrr.", ".rrrrrr.", ".rrrrrr.", ".yyyyyy.", ".yyyyyy.", ".oooooo."],
 	"shell_empty": ["........", "..nnnn..", ".n....n.", ".n....n.", ".n....n.", ".n....n.", ".n....n.", ".nnnnnn."],
-	"roll": ["..wwww..", ".w....w.", "w..ww..w", "w.wwww.w", "w..ww..w", ".w....w.", "..wwww..", "........"],
+	"shield": ["wwwwwwww", "wuuuuuuw", "wuuuuuuw", "wuuuuuuw", ".wuuuuw.", "..wuuw..", "...ww...", "........"],
 	"fire": ["...c....", "...cc...", "..ccyc..", ".ccyycc.", ".cyyyyc.", ".cyyyyc.", "..cyyc..", "...cc..."],
 	"hand": ["..w.w...", "..w.w.w.", ".wwwwww.", ".wwwwww.", ".wwwwww.", "..wwww..", "..wwww..", "........"],
 }

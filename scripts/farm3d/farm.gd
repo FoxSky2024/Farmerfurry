@@ -20,6 +20,7 @@ const Resources3D = preload("res://scripts/farm3d/resources3d.gd")
 const BarnMenu = preload("res://scripts/ui/barn.gd")
 const Pellet3D = preload("res://scripts/combat/pellet3d.gd")
 const FarmDetails = preload("res://scripts/farm3d/farm_details.gd")
+const Parry = preload("res://scripts/player/parry.gd")
 const Pond = preload("res://scripts/farm3d/pond.gd")
 const Outskirts3D = preload("res://scripts/farm3d/outskirts3d.gd")
 const Pickup3D = preload("res://scripts/farm3d/pickup3d.gd")
@@ -152,6 +153,8 @@ func _ready() -> void:
 		hud.set_hearts(hp, player.MAX_HP)
 		_cam.shake(1.0))
 	player.died.connect(_on_player_died)
+	player.blue_changed.connect(func(n: int) -> void: hud.set_blue(n))
+	player.parried.connect(_on_parried)
 	hud.set_hearts(player.hp, player.MAX_HP)
 	player.ammo_changed.connect(func(loaded: int, left: float) -> void: hud.set_ammo(loaded, left))
 	player.message.connect(func(t: String) -> void: hud.toast(t, 1.2))
@@ -441,6 +444,8 @@ func _on_player_shot(origin: Vector3, dirs: Array) -> void:
 		var pellet: Node3D = Pellet3D.new()
 		pellet.position = origin
 		pellet.dir = d
+		pellet.blue = player.last_shot_blue
+		pellet.damage = Parry.damage_for(player.last_shot_blue)
 		pellet.is_blocked = func(_p) -> bool: return false
 		world.add_child(pellet)
 
@@ -472,6 +477,14 @@ func _start_fishing(pd: Node) -> void:
 			hud.toast("Pescaste: %s" % GameData.items().get(fish, {}).get("name", fish), 1.8)
 		_save_and_refresh())
 	s.start()
+
+## Parry perfecto: parada de tiempo breve, texto y sacudida; la bala azul ya esta en la mochila.
+func _on_parried() -> void:
+	hud.popup("PARRY")
+	_cam.shake(1.6)
+	Engine.time_scale = 0.2
+	await get_tree().create_timer(0.12, true, false, true).timeout
+	Engine.time_scale = 1.0
 
 func _world_seed() -> int:
 	return int(GameState.state.get("world_seed", 20241203))
