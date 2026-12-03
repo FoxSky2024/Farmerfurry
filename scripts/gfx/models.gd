@@ -157,11 +157,11 @@ static func _wheat_clump(b: LowPoly, stage: int) -> void:
 static func crop_field(id: String, stage: int) -> LowPoly:
 	var b := LowPoly.new()
 	var one := crop(id, stage)
-	var scale := 1.0 if id == "wheat" else 1.5
+	var scale := 1.1 if id == "wheat" else 1.5
 	for ix in 3:
 		for iz in 3:
 			var jitter := Vector3(sin(ix * 7.0 + iz * 3.0) * 0.06, 0, cos(ix * 5.0 + iz * 11.0) * 0.06)
-			var pos := Vector3((ix - 1) * 0.52, 0.0, (iz - 1) * 0.52) + jitter
+			var pos := Vector3((ix - 1) * 0.4, 0.15, (iz - 1) * 0.4) + jitter
 			var basis := Basis(Vector3.UP, float(ix * 3 + iz) * 0.9).scaled(Vector3.ONE * scale)
 			b.merge(one, Transform3D(basis, pos))
 	return b
@@ -169,18 +169,15 @@ static func crop_field(id: String, stage: int) -> LowPoly:
 ## Marco de madera, tierra y surcos de una parcela de 2 x 2 m. La base queda en y = 0.
 static func plot_bed(watered: bool = false, tilled: bool = true) -> LowPoly:
 	var b := LowPoly.new()
-	var soil := Color("7a5a3a") if tilled else Color("a38a62")
+	var soil := Color("6b4c30") if tilled else Color("6e5a40")
 	if watered:
-		soil = Color("4f3924")
-	b.add_box(Vector3(1.78, 0.1, 1.78), Vector3.ZERO, soil)
+		soil = Color("43301f")
+	# Sin marco de madera ni bordes claros: un montículo de tierra con el borde más oscuro.
+	b.add_box(Vector3(1.7, 0.1, 1.7), Vector3.ZERO, soil)
+	b.add_box(Vector3(1.5, 0.05, 1.5), Vector3(0, 0.1, 0), soil.lightened(0.05))
 	if tilled:
 		for i in 3:
-			b.add_box(Vector3(1.6, 0.06, 0.22), Vector3(0, 0.1, (i - 1) * 0.52), soil.darkened(0.25))
-	var wood := Color("8a5a2b")
-	b.add_box(Vector3(2.0, 0.2, 0.1), Vector3(0, 0, -0.94), wood)
-	b.add_box(Vector3(2.0, 0.2, 0.1), Vector3(0, 0, 0.94), wood)
-	b.add_box(Vector3(0.1, 0.2, 1.78), Vector3(-0.94, 0, 0), wood)
-	b.add_box(Vector3(0.1, 0.2, 1.78), Vector3(0.94, 0, 0), wood)
+			b.add_box(Vector3(1.4, 0.05, 0.2), Vector3(0, 0.15, (i - 1) * 0.4), soil.darkened(0.25))
 	return b
 
 static func lantern() -> LowPoly:
@@ -267,8 +264,9 @@ static func prop(name: String) -> LowPoly:
 			b.add_cylinder(1.2, 0.5, 1.6, 6, Vector3(0, 0.9, 0), LEAF)
 			b.add_cylinder(0.9, 0.0, 1.6, 6, Vector3(0, 2.1, 0), LEAF.lightened(0.1))
 		"rock":
-			b.add_cylinder(0.85, 0.5, 0.6, 6, Vector3.ZERO, STONE)
-			b.add_cylinder(0.5, 0.18, 0.4, 5, Vector3(0.1, 0.5, 0.05), STONE.lightened(0.12))
+			b.add_rock(0.8, 0.7, 11, Vector3.ZERO, STONE, 2)
+			b.add_rock(0.4, 0.55, 23, Vector3(0.55, 0, -0.35), STONE.lightened(0.1), 1)
+			b.add_rock(0.28, 0.5, 5, Vector3(-0.5, 0, 0.45), STONE.darkened(0.1), 1)
 		"bush":
 			b.add_cylinder(0.8, 0.45, 0.55, 7, Vector3.ZERO, LEAF)
 			b.add_cylinder(0.5, 0.15, 0.45, 6, Vector3(0.1, 0.45, 0.0), LEAF.lightened(0.12))

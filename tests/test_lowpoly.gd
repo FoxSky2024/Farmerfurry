@@ -84,3 +84,15 @@ func test_merge_copies_triangles_moved_and_rotated() -> void:
 	var c := LowPoly.new()
 	c.merge(a, Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(90)), Vector3.ZERO))
 	assert_true(absf(c.bounds().size.x - 1.0) < 0.001 and absf(c.bounds().size.y - 1.0) < 0.001, "rotada")
+
+func test_rock_is_irregular_sharp_and_deterministic() -> void:
+	var a := LowPoly.new()
+	a.add_rock(0.8, 0.7, 11, Vector3.ZERO, Color.GRAY, 2)
+	var b := LowPoly.new()
+	b.add_rock(0.8, 0.7, 11, Vector3.ZERO, Color.GRAY, 2)
+	var c := LowPoly.new()
+	c.add_rock(0.8, 0.7, 12, Vector3.ZERO, Color.GRAY, 2)
+	assert_true(a.triangle_count() > 20, "tiene caras")
+	assert_eq(a.bounds(), b.bounds(), "misma semilla, misma roca")
+	assert_true(a.bounds() != c.bounds(), "otra semilla, otra roca")
+	assert_true(a.bounds().size.y > 0.7, "las puntas sobresalen de la altura base")

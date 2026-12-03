@@ -113,6 +113,41 @@ func add_prism(size: Vector3, offset: Vector3, color: Color) -> void:
 	_quad(bl_b, bl_f, top_f, top_b, color)
 	_quad(bl_b, br_b, br_f, bl_f, color)
 
+## Roca irregular: esfera de pocas caras con vértices desplazados y alguna punta afilada.
+## Determinista segun la semilla. La base queda en y = offset.y.
+func add_rock(radius: float, height: float, seed_value: int, offset: Vector3, color: Color, spikes: int = 2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var rings := 3
+	var segs := 7
+	var pts: Array = []
+	for ring in rings + 1:
+		var row: Array = []
+		var lat := PI * 0.5 * ring / rings      # 0 = cima, PI/2 = base
+		for seg in segs:
+			var lon := TAU * (seg + rng.randf_range(-0.3, 0.3)) / segs
+			var rr := radius * sin(lat) * rng.randf_range(0.65, 1.2)
+			var y := height * cos(lat) * rng.randf_range(0.8, 1.1)
+			row.append(offset + Vector3(cos(lon) * rr, y, sin(lon) * rr))
+		pts.append(row)
+	var top := offset + Vector3(rng.randf_range(-0.1, 0.1) * radius, height * 1.05, rng.randf_range(-0.1, 0.1) * radius)
+	# Puntas afiladas: empujan hacia fuera y arriba algunos vértices del anillo alto.
+	for i in spikes:
+		var v: Vector3 = pts[1][rng.randi() % segs]
+		var out := Vector3(v.x - offset.x, 0, v.z - offset.z).normalized()
+		pts[1][pts[1].find(v)] = v + out * radius * 0.25 + Vector3(0, height * 0.45, 0)
+	for seg in segs:
+		var n := (seg + 1) % segs
+		_tri(top, pts[1][n], pts[1][seg], color.lightened(rng.randf_range(0.0, 0.18)))
+	for ring in range(1, rings):
+		for seg in segs:
+			var n2 := (seg + 1) % segs
+			var shade := color.darkened(rng.randf_range(0.0, 0.2)).lightened(0.05 * (rings - ring))
+			_quad(pts[ring][seg], pts[ring][n2], pts[ring + 1][n2], pts[ring + 1][seg], shade)
+	for seg in segs:
+		var n3 := (seg + 1) % segs
+		_tri(offset, pts[rings][seg], pts[rings][n3], color.darkened(0.4))
+
 ## Copia otra malla aqui aplicando una transformacion (posicion, giro, escala).
 func merge(other: RefCounted, xform: Transform3D) -> void:
 	var nb := xform.basis.inverse().transposed()
