@@ -23,6 +23,7 @@ var _world: Node3D
 var _wall: Callable
 var _floor_top := 0.06
 var _rng := RandomNumberGenerator.new()
+var flower_spots: Array = []   # posiciones del mundo de las flores (las abejas van hacia ellas)
 
 func build(world: Node3D, wall: Callable, floor_top: float) -> void:
 	_world = world
@@ -80,7 +81,7 @@ func _scatter_inside() -> void:
 	var avoid := func(p: Vector2) -> bool: return FARM.has_point(p) and _clear(p, 0.3)
 	_multi(Models.prop("grass"), 420, FARM, avoid, 0.7, 1.5, false)
 	for c in [Color("f2c744"), Color("f4f0e6"), Color("e4739a"), Color("8a7be0")]:
-		_multi(Models.flower(c), 16, FARM, avoid, 0.9, 1.4, false)
+		_multi(Models.flower(c), 16, FARM, avoid, 0.9, 1.4, false, true)
 	_multi(Models.prop("pebbles"), 24, FARM, avoid, 0.8, 1.5, false)
 
 func _scatter_outside() -> void:
@@ -89,14 +90,14 @@ func _scatter_outside() -> void:
 		return not Rect2(-1.2, -1.2, 30.4, 22.4).has_point(p)
 	_multi(Models.prop("grass"), 700, region, avoid, 1.2, 2.2, false)
 	for c in [Color("f2c744"), Color("f4f0e6"), Color("e4739a")]:
-		_multi(Models.flower(c), 22, region, avoid, 1.0, 1.6, false)
+		_multi(Models.flower(c), 22, region, avoid, 1.0, 1.6, false, true)
 	_multi(Models.prop("bush"), 40, region, avoid, 0.8, 1.6, true)
 	_multi(Models.prop("rock"), 26, region, avoid, 0.8, 1.7, true)
 	_multi(Models.prop("tree"), 60, region, avoid, 1.0, 1.7, true)
 	_multi(Models.prop("log"), 8, region, avoid, 0.9, 1.3, true)
 	_multi(Models.prop("stump"), 8, region, avoid, 0.9, 1.4, true)
 
-func _multi(lp: LowPoly, count: int, region: Rect2, ok: Callable, smin: float, smax: float, shadow: bool) -> void:
+func _multi(lp: LowPoly, count: int, region: Rect2, ok: Callable, smin: float, smax: float, shadow: bool, record := false) -> void:
 	var xforms: Array[Transform3D] = []
 	var tries := 0
 	while xforms.size() < count and tries < count * 12:
@@ -107,6 +108,8 @@ func _multi(lp: LowPoly, count: int, region: Rect2, ok: Callable, smin: float, s
 		var s := _rng.randf_range(smin, smax)
 		var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s)
 		xforms.append(Transform3D(basis, Vector3(p.x, _floor_top if FARM.has_point(p) else 0.0, p.y)))
+		if record:
+			flower_spots.append(xforms[-1].origin)
 	if xforms.is_empty():
 		return
 	var mm := MultiMesh.new()

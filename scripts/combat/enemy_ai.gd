@@ -26,3 +26,14 @@ static func lunge_ready(dist: float, cooldown: float) -> bool:
 
 static func lunge_velocity(dir: Vector2) -> Vector2:
 	return dir * LUNGE_SPEED
+
+## Donde aterriza un salto: sobre el objetivo, pero nunca mas lejos que `max_range`.
+static func jump_target(pos: Vector2, target: Vector2, max_range: float) -> Vector2:
+	var to := target - pos
+	if to.length() <= max_range:
+		return target
+	return pos + to.normalized() * max_range
+
+## Altura del salto en el instante t (0 a 1): una parabola que llega a `peak` a mitad de camino.
+static func jump_height(t: float, peak: float) -> float:
+	return 4.0 * peak * t * (1.0 - t)

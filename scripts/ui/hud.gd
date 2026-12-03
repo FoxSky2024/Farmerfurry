@@ -4,6 +4,8 @@ extends CanvasLayer
 const VirtualJoystick = preload("res://scripts/ui/virtual_joystick.gd")
 const Tools = preload("res://scripts/farm/tools.gd")
 const ActionButton = preload("res://scripts/ui/action_button.gd")
+const SettingsData = preload("res://scripts/core/settings_data.gd")
+const SettingsMenu = preload("res://scripts/ui/settings_menu.gd")
 
 signal seed_cycle_pressed
 
@@ -30,18 +32,28 @@ var _ammo: Control
 var _tool_icon: TextureRect
 var _tool_name: Label
 var _equip: Control
+var _action_buttons := {}
 
 func _ready() -> void:
 	layer = 10
 	add_child(VirtualJoystick.new())
-	# Botones abajo a la derecha, en dos columnas.
-	add_child(_button("interact", "hand", Vector2(1192, 640), 44.0))
-	_shoot = _button("shoot", "fire", Vector2(1192, 548), 44.0)
-	add_child(_shoot)
-	add_child(_button("lamp", "lantern", Vector2(1098, 548), 40.0))
-	_equip = _button("equip", "gun", Vector2(1098, 640), 40.0)
-	add_child(_equip)
-	add_child(_button("inventory", "bag", Vector2(1145, 458), 36.0))
+	# Botones abajo a la derecha (posicion y tamano vienen de los ajustes).
+	for n in SettingsData.BUTTONS:
+		var spec: Array = SettingsData.BUTTONS[n]
+		var b := _button(n, spec[2], spec[0], spec[1])
+		_action_buttons[n] = b
+		add_child(b)
+	_shoot = _action_buttons["shoot"]
+	_equip = _action_buttons["equip"]
+	Settings.changed.connect(_apply_layout)
+	_apply_layout()
+	var gear := Button.new()
+	gear.icon = Ui.icon("gear", 4)
+	gear.position = Vector2(20, 132)
+	gear.custom_minimum_size = Vector2(60, 52)
+	Ui.style(gear, 22)
+	gear.pressed.connect(func() -> void: add_child(SettingsMenu.new()))
+	add_child(gear)
 
 	var coin := Ui.icon_rect("coin", 4)
 	coin.position = Vector2(20, 12)
@@ -91,6 +103,14 @@ func _ready() -> void:
 	_toast.size = Vector2(1280, 40)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	set_combat_visible(false)
+
+func _apply_layout() -> void:
+	for n in _action_buttons:
+		var spec: Array = SettingsData.BUTTONS[n]
+		var b = _action_buttons[n]
+		b.center = Settings.button_center(n, spec[0])
+		b.radius = spec[1] * Settings.button_scale(n)
+		b.queue_redraw()
 
 func _button(action: String, text: String, c: Vector2, r: float) -> Control:
 	var b: Control = ActionButton.new()

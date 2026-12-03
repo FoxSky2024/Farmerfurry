@@ -5,8 +5,6 @@ extends Control
 
 const DayCycle = preload("res://scripts/world/day_cycle.gd")
 
-const SHRINK := 3
-
 var world: Node3D
 var viewport: SubViewport
 var sun: DirectionalLight3D
@@ -15,6 +13,8 @@ var _env: Environment
 var _day_fog := Color(0.62, 0.68, 0.70)
 var _fog_end := 30.0
 var _time := 0.5
+var _container: SubViewportContainer
+var _rain := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -25,12 +25,12 @@ func _ready() -> void:
 	var container := SubViewportContainer.new()
 	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	container.stretch = true
-	container.stretch_shrink = SHRINK
 	container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var grade := ShaderMaterial.new()
 	grade.shader = preload("res://shaders/lut_grade.gdshader")
 	container.material = grade
+	_container = container
 	add_child(container)
 	viewport = SubViewport.new()
 	viewport.own_world_3d = true
@@ -56,12 +56,20 @@ func _ready() -> void:
 	sun.shadow_normal_bias = 1.0
 	world.add_child(sun)
 	set_fog(_day_fog, 6.0, _fog_end)
+	Settings.changed.connect(_apply_settings)
+	_apply_settings()
+
+## Ajustes de graficos: resolucion, sombras y niebla.
+func _apply_settings() -> void:
+	_container.stretch_shrink = int(Settings.data["resolution_shrink"])
+	sun.shadow_enabled = Settings.data["shadows"]
+	set_weather(_rain, 0.0)
 
 ## Niebla de dia (color y distancia en metros); de noche el color se oscurece solo.
 func set_fog(color: Color, _start: float, end: float) -> void:
 	_day_fog = color
 	_fog_end = end
-	_env.fog_density = 0.22 / maxf(end, 1.0)
+	_env.fog_density = 0.22 / maxf(end, 1.0) * float(Settings.data["fog"])
 	set_time(_time)
 
 func set_time(t: float) -> void:
@@ -77,7 +85,8 @@ func set_time(t: float) -> void:
 
 ## Lluvia (0..1): niebla mas densa y menos luz. `flash` (0..1) es un rayo que ilumina todo un instante.
 func set_weather(rain: float, flash: float) -> void:
-	_env.fog_density = 0.22 / maxf(_fog_end, 1.0) * (1.0 + rain * 1.4)
+	_rain = rain
+	_env.fog_density = 0.22 / maxf(_fog_end, 1.0) * float(Settings.data["fog"]) * (1.0 + rain * 1.4)
 	_env.ambient_light_energy = 1.0 + flash * 6.0 - rain * 0.2
 	sun.light_energy = DayCycle.sun_energy(_time) * (1.0 - 0.4 * rain)
 

@@ -13,7 +13,7 @@ static func item_list(inv: Dictionary) -> Array:
 static func icon_for(item: String) -> String:
 	if GameData.crops().has(item):
 		return item
-	return item if item in ["herb", "stone", "wood", "hive"] else "seed"
+	return item if item in ["herb", "stone", "wood", "hive", "honey"] else "seed"
 
 static func _remove(inv: Dictionary, item: String, qty: int) -> bool:
 	if inv.get(item, 0) < qty:
@@ -30,7 +30,7 @@ static func drop(state: Dictionary, item: String, qty: int, pos: Vector2) -> Dic
 		return state
 	if item == "hive":
 		for i in qty:
-			s["hives"].append([snappedf(pos.x, 0.1), snappedf(pos.y, 0.1)])
+			s["hives"].append([snappedf(pos.x, 0.1), snappedf(pos.y, 0.1), 0.0])
 	else:
 		s["next_id"] = int(s.get("next_id", 0)) + 1
 		s["drops"].append({"id": s["next_id"], "item": item, "qty": qty, "x": snappedf(pos.x, 0.1), "z": snappedf(pos.y, 0.1)})
@@ -54,7 +54,7 @@ static func pickup_hive(state: Dictionary, index: int) -> Dictionary:
 	s["inventory"]["hive"] = s["inventory"].get("hive", 0) + 1
 	return s
 
-const NAMES := {"herb": "Hierba", "stone": "Piedra", "wood": "Madera", "hive": "Panal"}
+const NAMES := {"herb": "Hierba", "stone": "Piedra", "wood": "Madera", "hive": "Panal", "honey": "Miel"}
 
 ## Lista de huecos: objetos de la mochila y despues las semillas.
 static func entries(state: Dictionary) -> Array:

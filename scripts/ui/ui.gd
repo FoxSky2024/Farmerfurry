@@ -21,6 +21,7 @@ const ICONS := {
 	"post": ["..yyy...", ".yyyyy..", "..yyy...", "...b....", "...b....", "...b....", "...b....", "..bbb..."],
 	"shell": ["........", "..rrrr..", ".rrrrrr.", ".rrrrrr.", ".rrrrrr.", ".yyyyyy.", ".yyyyyy.", ".oooooo."],
 	"shell_empty": ["........", "..nnnn..", ".n....n.", ".n....n.", ".n....n.", ".n....n.", ".n....n.", ".nnnnnn."],
+	"roll": ["..wwww..", ".w....w.", "w..ww..w", "w.wwww.w", "w..ww..w", ".w....w.", "..wwww..", "........"],
 	"fire": ["...c....", "...cc...", "..ccyc..", ".ccyycc.", ".cyyyyc.", ".cyyyyc.", "..cyyc..", "...cc..."],
 	"hand": ["..w.w...", "..w.w.w.", ".wwwwww.", ".wwwwww.", ".wwwwww.", "..wwww..", "..wwww..", "........"],
 }
@@ -42,6 +43,7 @@ const MENU_ICONS := {
 	"tv_off": ["..w..w..", "...ww...", "gggggggg", "g.nnnn.g", "g.nnnn.g", "g.nnnn.g", "gggggggg", "..g..g.."],
 	"upgrade": ["...ww...", "..wwww..", ".wwwwww.", "wwwwwwww", "..wwww..", "..wwww..", "..wwww..", "........"],
 	"home": ["...rr...", "..rrrr..", ".rrrrrr.", "rrrrrrrr", ".wwbbww.", ".wwbbww.", ".wwbbww.", "........"],
+	"gear": ["...ww...", ".w.ww.w.", "..wwww..", "ww.ww.ww", "ww.ww.ww", "..wwww..", ".w.ww.w.", "...ww..."],
 	"close": ["w......w", ".w....w.", "..w..w..", "...ww...", "...ww...", "..w..w..", ".w....w.", "w......w"],
 }
 const GUN_ICON := {
@@ -57,6 +59,7 @@ const ITEM_ICONS := {
 	"stone": ["........", "........", "..gggg..", ".gggwgg.", "gggggggg", "gggggggg", ".gggggg.", "........"],
 	"wood": ["........", ".bbbbbb.", "bobbbbbb", "boobbbbb", "bobbbbbb", ".bbbbbb.", "........", "........"],
 	"hive": ["...oo...", "..oooo..", ".yyyyyy.", "yyyyyyyy", "yykkkkyy", "yyyyyyyy", ".yyyyyy.", ".b....b."],
+	"honey": ["..wwww..", "..bbbb..", ".oooooo.", "oyyyyyyo", "oyywwyyo", "oyyyyyyo", ".oyyyyo.", "..oooo.."],
 	"bag": ["..bbbb..", ".bbbbbb.", "bbbbbbbb", "bwbbbbwb", "bbyyybbb", "bbyoybbb", "bbbbbbbb", ".bbbbbb."],
 }
 const PALETTE := {
@@ -72,12 +75,19 @@ var _icons := {}
 func _ready() -> void:
 	theme = _make_theme()
 	get_tree().root.theme = theme
+	# Red de seguridad: todo texto nuevo sale en fuente pixelada aunque se olvide llamar a style().
+	get_tree().node_added.connect(_on_node_added)
+
+func _on_node_added(n: Node) -> void:
+	if (n is Label or n is Button or n is LineEdit) and not n.has_theme_font_override("font"):
+		(n as Control).add_theme_font_override("font", font("s"))
 
 func font(size_key: String = "s") -> Font:
 	if not _fonts.has(size_key):
 		var path := FONT_S if size_key == "s" else (FONT_M if size_key == "m" else FONT_L)
 		var f := FontFile.new()
 		f.load_bitmap_font(path)
+		f.allow_system_fallback = false   # nunca una letra de sistema: solo la pixelada
 		_fonts[size_key] = f
 	return _fonts[size_key]
 

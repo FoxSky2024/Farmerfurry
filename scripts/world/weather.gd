@@ -19,15 +19,18 @@ func set_kind(k: String) -> void:
 func target() -> float:
 	return {"clear": 0.0, "rain": 0.55, "storm": 1.0}[kind]
 
-## 0 (nada) a 1 (aguacero de tormenta); sube y baja con suavidad.
+const RAMP_SPEED := 0.03   # tarda ~20-35 s en llegar a lluvia o tormenta completas
+
+## 0 (nada) a 1 (aguacero de tormenta). La rampa lineal se suaviza con una curva "smoothstep"
+## para que la lluvia empiece como llovizna y termine apagandose, sin cambios bruscos.
 func rain_amount() -> float:
-	return _rain
+	return _rain * _rain * (3.0 - 2.0 * _rain)
 
 func is_raining() -> bool:
-	return _rain > 0.15
+	return rain_amount() > 0.1
 
 func step(delta: float) -> void:
-	_rain = move_toward(_rain, target(), delta * 0.15)
+	_rain = move_toward(_rain, target(), delta * RAMP_SPEED)
 	_left -= delta
 	if _left <= 0.0:
 		_next()

@@ -87,3 +87,14 @@ func test_lunge_needs_cooldown_ready_and_mid_range() -> void:
 func test_lunge_velocity_is_fast_and_directional() -> void:
 	assert_eq(EnemyAI.lunge_velocity(Vector2(1, 0)), Vector2(14, 0), "14 m/s")
 	assert_eq(EnemyAI.lunge_velocity(Vector2.ZERO), Vector2.ZERO, "sin direccion")
+
+func test_jump_targets_the_player_but_never_farther_than_the_max() -> void:
+	var near: Vector2 = EnemyAI.jump_target(Vector2.ZERO, Vector2(2, 0), 4.0)
+	assert_eq(near, Vector2(2, 0), "aterriza donde estas si esta cerca")
+	var far: Vector2 = EnemyAI.jump_target(Vector2.ZERO, Vector2(20, 0), 4.0)
+	assert_eq(far, Vector2(4, 0), "salto limitado")
+
+func test_jump_arc_goes_up_and_comes_back_down() -> void:
+	assert_eq(EnemyAI.jump_height(0.0, 1.5), 0.0, "empieza en el suelo")
+	assert_eq(EnemyAI.jump_height(1.0, 1.5), 0.0, "termina en el suelo")
+	assert_true(absf(EnemyAI.jump_height(0.5, 1.5) - 1.5) < 0.001, "pico a la mitad")

@@ -24,9 +24,11 @@ const Weather = preload("res://scripts/world/weather.gd")
 const Growth = preload("res://scripts/farm/growth.gd")
 const Placement = preload("res://scripts/farm/placement.gd")
 const Rain3D = preload("res://scripts/farm3d/rain3d.gd")
+const Fx3D = preload("res://scripts/gfx/fx3d.gd")
 const Bees3D = preload("res://scripts/farm3d/bees3d.gd")
+const Honey = preload("res://scripts/farm/honey.gd")
+const Butterflies3D = preload("res://scripts/farm3d/butterflies3d.gd")
 const PlotGrid = preload("res://scripts/farm/plot_grid.gd")
-const CrowLogic = preload("res://scripts/farm/crows.gd")
 const Crow3D = preload("res://scripts/farm3d/crow3d.gd")
 const Fireflies3D = preload("res://scripts/farm3d/fireflies3d.gd")
 const InventoryUI = preload("res://scripts/ui/inventory.gd")
@@ -49,9 +51,6 @@ var hud: CanvasLayer
 var plot_nodes: Array = []
 var _solids: Array[Rect2] = []
 var _centers: Array = []
-var _crows: Array = []
-var _crow_wait := 40.0
-var _crow_rng := RandomNumberGenerator.new()
 var resources: Resources3D
 var selected_seed := "carrot"
 var _target: Dictionary = {}
@@ -66,6 +65,8 @@ var _growth_acc := 0.0
 var _preview_cam: Camera3D
 var _flies: Node3D
 var _inventory: Node
+var _flower_spots: Array = []
+var _butterflies: Node3D
 var _hive_nodes: Array = []   # {node, index}
 
 func _ready() -> void:
@@ -76,7 +77,6 @@ func _ready() -> void:
 	view.set_fog(FOG, 16.0, 28.0)
 	_centers.resize(PlotGrid.COLS * PlotGrid.ROWS)
 	_centers.fill(Vector2(-99, -99))
-	_crow_rng.randomize()
 	_build_ground()
 	_build_fence()
 	_build_props()
@@ -106,7 +106,11 @@ func _ready() -> void:
 	world.add_child(cam)
 	cam.snap()
 	_rain.follow = player
+	_build_crows()
 	_flies.follow = player
+	_butterflies = Butterflies3D.new()
+	world.add_child(_butterflies)
+	_butterflies.follow = player
 
 	var hl := LowPoly.new()
 	for s in [[Vector3(2.0, 0.05, 0.1), Vector3(0, 0, 0.95)], [Vector3(2.0, 0.05, 0.1), Vector3(0, 0, -0.95)],
@@ -123,12 +127,7 @@ func _ready() -> void:
 	# La escopeta sigue disponible (sin monstruos por ahora): se saca con su boton.
 	hud.set_combat_visible(true)
 	player.enable_combat(GameState.state["shotgun_level"])
-	player.enemy_positions = func() -> Array[Vector2]:
-		var out: Array[Vector2] = []
-		for c in _crows:
-			if is_instance_valid(c) and c.alive:
-				out.append(Vector2(c.global_position.x, c.global_position.z))
-		return out
+	player.enemy_positions = func() -> Array[Vector2]: return []
 	player.ammo_changed.connect(func(loaded: int, left: float) -> void: hud.set_ammo(loaded, left))
 	player.message.connect(func(t: String) -> void: hud.toast(t, 1.2))
 	player.shot.connect(_on_player_shot)
@@ -245,7 +244,9 @@ func _build_forest_gate() -> void:
 	_interactables.append({"kind": "forest", "node": gate, "radius": 2.0})
 
 func _build_details() -> void:
-	FarmDetails.new().build(world, _wall, FLOOR_TOP)
+	var details := FarmDetails.new()
+	details.build(world, _wall, FLOOR_TOP)
+	_flower_spots = details.flower_spots
 
 func refresh_all() -> void:
 	var plots: Array = GameState.state["plots"]
@@ -262,7 +263,6 @@ func _process(delta: float) -> void:
 		_update_preview_cam()
 		return
 	_update_world(delta)
-	_update_crows(delta)
 	if Input.is_action_just_pressed("inventory") and not _shop_open:
 		if is_instance_valid(_inventory):
 			_inventory.queue_free()
@@ -309,6 +309,8 @@ func _find_target() -> Dictionary:
 			best_d = d
 			best = {"kind": it["kind"], "pos": node.position, "it": it,
 				"label": {"box": "coin", "chest": "chest", "barn": "home", "forest": "play"}.get(it["kind"], "hand")}
+			if it["kind"] == "hive" and Honey.ready(GameState.state, it["index"]):
+				best["label"] = "honey"
 	return best
 
 func _plot_label(plot: Dictionary) -> String:
@@ -352,6 +354,12 @@ func _interact(target: Dictionary) -> void:
 			hud.toast("Recogido", 0.8)
 			_save_and_refresh()
 		"hive":
+			if Honey.ready(GameState.state, target["it"]["index"]):
+				GameState.state = Honey.collect(GameState.state, target["it"]["index"])
+				Fx3D.burst(world, target["pos"] + Vector3(0, 1.0, 0), "harvest", 1.2)
+				hud.toast("+1 Miel", 1.2)
+				_save_and_refresh()
+				return
 			GameState.state = Placement.pickup_hive(GameState.state, target["it"]["index"])
 			_remove_interactable(target["it"])
 			_rebuild_hives()
@@ -431,6 +439,7 @@ func _hive_positions() -> Array:
 func _update_world(delta: float) -> void:
 	weather.step(delta)
 	_rain.set_amount(weather.rain_amount())
+	_butterflies.hidden_in_rain = weather.rain_amount() > 0.3
 	if weather.take_lightning():
 		_flash = 1.0
 	_flash = maxf(_flash - delta * 5.0, 0.0)
@@ -438,6 +447,9 @@ func _update_world(delta: float) -> void:
 	_growth_acc += delta
 	if _growth_acc >= 0.5:
 		GameState.state = Growth.tick(GameState.state, _growth_acc, weather.is_raining(), _hive_positions(), _plot_centers())
+		GameState.state = Honey.tick(GameState.state, _growth_acc, weather.is_raining())
+		for i in _hive_nodes.size():
+			_hive_nodes[i]["bees"].honey_ready = Honey.ready(GameState.state, i)
 		_growth_acc = 0.0
 		var plots: Array = GameState.state["plots"]
 		for node in plot_nodes:
@@ -470,11 +482,13 @@ func _rebuild_hives() -> void:
 		var root := Node3D.new()
 		root.position = Vector3(hives[i][0], FLOOR_TOP, hives[i][1])
 		root.add_child(Models.node(Models.prop("hive"), "white"))
-		root.add_child(Bees3D.new())
+		var bees := Bees3D.new()
+		bees.flowers = _flower_spots
+		root.add_child(bees)
 		world.add_child(root)
 		var it := {"kind": "hive", "node": root, "radius": 1.5, "index": i}
 		_interactables.append(it)
-		_hive_nodes.append({"node": root, "it": it})
+		_hive_nodes.append({"node": root, "it": it, "bees": bees})
 
 func _open_inventory() -> void:
 	_inventory = InventoryUI.new()
@@ -497,30 +511,11 @@ func _on_item_dropped(item: String) -> void:
 		hud.toast("Tiraste el objeto", 0.8)
 	_save_and_refresh()
 
-# ---------------------------------------------------------------- cuervos
-func _update_crows(delta: float) -> void:
-	_crows = _crows.filter(func(c) -> bool: return is_instance_valid(c))
-	_crow_wait -= delta
-	if _crow_wait > 0.0 or not _crows.is_empty():
-		return
-	var idx := CrowLogic.pick_target(GameState.state["plots"], _crow_rng)
-	_crow_wait = CrowLogic.next_delay(_crow_rng) if idx < 0 else CrowLogic.next_delay(_crow_rng)
-	if idx < 0:
-		return
-	var crow := Crow3D.new()
-	var side := _crow_rng.randi() % 4
-	var edges: Array = [Vector3(-3, 7, _centers[idx].y), Vector3(31, 7, _centers[idx].y), Vector3(_centers[idx].x, 7, -3), Vector3(_centers[idx].x, 7, 23)]
-	var edge: Vector3 = edges[side]
-	crow.position = edge
-	crow.setup(Vector3(_centers[idx].x, FLOOR_TOP, _centers[idx].y), idx, edge)
-	crow.is_ripe = func(i: int) -> bool: return GameState.state["plots"][i]["state"] == "ready"
-	crow.ate.connect(_on_crow_ate)
-	crow.scared.connect(func() -> void: hud.toast("¡Cuervo fuera!", 1.2))
-	world.add_child(crow)
-	_crows.append(crow)
-	hud.toast("¡Un cuervo!", 1.5)
-
-func _on_crow_ate(idx: int) -> void:
-	GameState.state = CrowLogic.eat(GameState.state, idx)
-	hud.toast("El cuervo se comio el cultivo", 1.5)
-	_save_and_refresh()
+# ---------------------------------------------------------------- cuervos decorativos
+func _build_crows() -> void:
+	var base := Vector3(6.6, FLOOR_TOP, 8.6)
+	var spots := [base + Vector3(0.0, 2.45, 0.0), base + Vector3(0.63, 1.32, -0.17)]
+	for i in spots.size():
+		var crow := Crow3D.new()
+		crow.setup(spots[i], base, 8.0 + i * 14.0)
+		world.add_child(crow)

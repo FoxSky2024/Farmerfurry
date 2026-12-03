@@ -29,3 +29,9 @@ Granja con atardecer eterno y un bosque explorable (único bioma) al que se sale
 - Atardecer permanente (`DayCycle.SUNSET_CLOCK`), rampa de color calida, mira blanca.
 - Particulas nuevas: `scripts/gfx/fx3d.gd` (rafagas: polvo, chispas, plumas...), luciernagas con halo, polvo dorado y hojas, salpicaduras de lluvia, polvo al caminar, polen de panal.
 - Titulo: plano de la granja visto desde arriba, sin personaje.
+
+## Ronda 9
+- Cuervos decorativos posados en el espantapajaros; solo queda el slime, que salta con marcador rojo de aterrizaje.
+- Voltereta esquivadora (Shift/C o boton), con fotogramas de invulnerabilidad.
+- Lluvia con salpicaduras y ondas, inicio/fin suaves; mariposas; abejas que buscan flores y vuelven al panal; miel en los panales.
+- Ajustes (engranaje): CRT, posicion/tamano de botones, graficos y 3 shaders (resplandor, miniatura, contorno). Se guardan en `user://settings.cfg`.

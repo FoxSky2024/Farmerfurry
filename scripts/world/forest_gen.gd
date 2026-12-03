@@ -3,7 +3,7 @@ extends RefCounted
 ## Bosque: {seed, size, cells[y][x] (0 libre, 1 arbol o roca), entrance, exit,
 ##         enemies [{type, pos}], nodes [{item, pos}], grass [pos]}
 
-const ENEMIES := ["slime", "wolf", "mushroom"]
+const ENEMIES := ["slime"]
 const RESOURCES := ["wood", "herb", "stone"]
 
 const DEFAULT_SIZE := Vector2i(40, 22)

@@ -1,6 +1,7 @@
 extends Control
 ## Pantalla de titulo de MicroFarmer.
 
+const SettingsMenu = preload("res://scripts/ui/settings_menu.gd")
 const FarmScene = preload("res://scripts/farm3d/farm.gd")
 
 func _ready() -> void:
@@ -43,20 +44,13 @@ func _ready() -> void:
 	if GameState.has_save():
 		box.add_child(_button("play", _continue))
 	box.add_child(_button("new", _new_game))
-	var crt_btn := Button.new()
-	crt_btn.icon = _crt_icon()
-	crt_btn.position = Vector2(1180, 24)
-	crt_btn.custom_minimum_size = Vector2(72, 60)
-	Ui.style(crt_btn, 22)
-	crt_btn.pressed.connect(_toggle_crt.bind(crt_btn))
-	add_child(crt_btn)
-
-func _crt_icon() -> Texture2D:
-	return Ui.icon("tv" if Crt.enabled else "tv_off", 4)
-
-func _toggle_crt(b: Button) -> void:
-	Crt.set_and_save(not Crt.enabled)
-	b.icon = _crt_icon()
+	var set_btn := Button.new()
+	set_btn.icon = Ui.icon("gear", 4)
+	set_btn.position = Vector2(1180, 24)
+	set_btn.custom_minimum_size = Vector2(72, 60)
+	Ui.style(set_btn, 22)
+	set_btn.pressed.connect(func() -> void: add_child(SettingsMenu.new()))
+	add_child(set_btn)
 
 func _button(icon_name: String, action: Callable) -> Button:
 	var b := Button.new()

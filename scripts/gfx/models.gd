@@ -92,42 +92,6 @@ static func enemy(id: String) -> LowPoly:
 			b.add_sphere(0.6, 4, 7, Vector3(0, 0.4, 0), c, Vector3(1.2, 0.8, 1.2))
 			b.add_box(Vector3(0.12, 0.14, 0.05), Vector3(-0.2, 0.55, 0.6), Color.BLACK)
 			b.add_box(Vector3(0.12, 0.14, 0.05), Vector3(0.2, 0.55, 0.6), Color.BLACK)
-		"wolf":
-			var c := Color("7d838c")
-			b.add_box(Vector3(0.5, 0.5, 1.1), Vector3(0, 0.4, 0), c)
-			b.add_box(Vector3(0.4, 0.4, 0.4), Vector3(0, 0.6, 0.65), c)
-			b.add_box(Vector3(0.2, 0.18, 0.3), Vector3(0, 0.6, 0.95), Color("a9aeb5"))
-			b.add_pyramid(Vector3(0.14, 0.2, 0.1), Vector3(-0.13, 1.0, 0.6), c)
-			b.add_pyramid(Vector3(0.14, 0.2, 0.1), Vector3(0.13, 1.0, 0.6), c)
-			for x in [-0.18, 0.18]:
-				b.add_box(Vector3(0.14, 0.4, 0.14), Vector3(x, 0.0, 0.4), c)
-				b.add_box(Vector3(0.14, 0.4, 0.14), Vector3(x, 0.0, -0.4), c)
-			b.add_box(Vector3(0.12, 0.12, 0.5), Vector3(0, 0.7, -0.8), c)
-			b.add_box(Vector3(0.08, 0.06, 0.04), Vector3(-0.1, 0.72, 0.86), Color("e8c23a"))
-			b.add_box(Vector3(0.08, 0.06, 0.04), Vector3(0.1, 0.72, 0.86), Color("e8c23a"))
-		"mushroom":
-			b.add_cylinder(0.22, 0.28, 0.7, 6, Vector3.ZERO, Color("e9dcc3"))
-			b.add_sphere(0.65, 4, 7, Vector3(0, 0.7, 0), Color("a3428f"), Vector3(1.0, 0.65, 1.0))
-			b.add_box(Vector3(0.1, 0.12, 0.05), Vector3(-0.1, 0.38, 0.26), Color.BLACK)
-			b.add_box(Vector3(0.1, 0.12, 0.05), Vector3(0.1, 0.38, 0.26), Color.BLACK)
-		"scorpion":
-			var c := Color("b8863a")
-			b.add_box(Vector3(0.7, 0.28, 0.9), Vector3(0, 0.15, 0), c)
-			for x in [-1, 1]:
-				b.add_box(Vector3(0.14, 0.14, 0.5), Vector3(x * 0.5, 0.2, 0.6), c)
-				b.add_pyramid(Vector3(0.3, 0.1, 0.3), Vector3(x * 0.5, 0.2, 0.95), Color("8a5f22"))
-			b.add_box(Vector3(0.18, 0.3, 0.18), Vector3(0, 0.3, -0.55), c)
-			b.add_box(Vector3(0.18, 0.18, 0.4), Vector3(0, 0.6, -0.4), c)
-			b.add_pyramid(Vector3(0.18, 0.3, 0.18), Vector3(0, 0.6, -0.2), Color("d9482b"))
-			b.add_box(Vector3(0.1, 0.08, 0.04), Vector3(-0.15, 0.3, 0.46), Color.BLACK)
-			b.add_box(Vector3(0.1, 0.08, 0.04), Vector3(0.15, 0.3, 0.46), Color.BLACK)
-		"ember":
-			b.add_sphere(0.45, 4, 6, Vector3(0, 0.9, 0), Color("ff9a2e"))
-			for a in 6:
-				var ang := a * TAU / 6.0
-				b.add_pyramid(Vector3(0.2, 0.35, 0.2), Vector3(cos(ang) * 0.4, 0.8, sin(ang) * 0.4), Color("e0441c"))
-			b.add_box(Vector3(0.12, 0.1, 0.05), Vector3(-0.13, 0.95, 0.43), Color.BLACK)
-			b.add_box(Vector3(0.12, 0.1, 0.05), Vector3(0.13, 0.95, 0.43), Color.BLACK)
 		_:
 			b.add_box(Vector3(0.7, 0.7, 0.7), Vector3(0, 0.0, 0), Color("c040c0"))
 	return b

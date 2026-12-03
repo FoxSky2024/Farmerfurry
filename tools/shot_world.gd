@@ -4,7 +4,7 @@ extends Node
 func _ready() -> void:
 	GameState.new_game()
 	GameState.state["inventory"] = {"wood": 3, "stone": 2, "carrot": 4, "hive": 1, "herb": 5}
-	GameState.state["hives"] = [[14.0, 12.0]]
+	GameState.state["hives"] = [[14.0, 12.0, 1.0]]
 	GameState.state["seeds"] = {"carrot": 3, "wheat": 5}
 	GameState.state["plots"][8] = {"state": "planted", "crop": "carrot", "age": 0.5, "watered": false}
 	var farm: Node = load("res://scripts/farm3d/farm.gd").new()
@@ -13,8 +13,7 @@ func _ready() -> void:
 	farm.player.position = Vector3(14, 0, 14)
 	farm.player.facing = Vector2(0, -1)
 	farm.weather.set_kind("clear")
-	for i in 80:
-		farm.weather.step(0.5)
+	await get_tree().create_timer(4.0).timeout
 	var extra := OS.get_cmdline_user_args()
 	if extra.size() > 1 and extra[1] == "inv":
 		farm._open_inventory()

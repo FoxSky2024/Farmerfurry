@@ -56,3 +56,28 @@ func test_weather_changes_by_itself_and_always_returns_to_clear() -> void:
 		w.step(0.5)
 		seen[w.kind] = true
 	assert_true(seen.has("rain") and seen.has("clear"), "alterna: %s" % str(seen.keys()))
+
+func test_rain_starts_and_ends_gently() -> void:
+	var w := _w()
+	w.set_kind("rain")
+	var prev: float = w.rain_amount()
+	var worst := 0.0
+	for i in 400:
+		w.step(0.1)
+		worst = maxf(worst, absf(w.rain_amount() - prev))
+		prev = w.rain_amount()
+	assert_true(worst < 0.006, "salto maximo por 0.1 s: %f" % worst)
+	w.set_kind("clear")
+	for i in 600:
+		w.step(0.1)
+		worst = maxf(worst, absf(w.rain_amount() - prev))
+		prev = w.rain_amount()
+	assert_true(worst < 0.006, "al terminar tambien es suave: %f" % worst)
+	assert_true(w.rain_amount() < 0.01, "termina en cero")
+
+func test_first_five_seconds_of_rain_are_just_a_drizzle() -> void:
+	var w := _w()
+	w.set_kind("rain")
+	for i in 50:
+		w.step(0.1)
+	assert_true(w.rain_amount() < 0.08, "llovizna al inicio: %f" % w.rain_amount())

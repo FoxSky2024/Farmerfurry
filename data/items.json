@@ -4,5 +4,6 @@
   "herb":    {"name": "Hierba",   "sell_price": 5},
   "crystal": {"name": "Cristal",  "sell_price": 18},
   "hive":    {"name": "Panal",    "sell_price": 0, "shop_price": 40},
+  "honey":   {"name": "Miel",     "sell_price": 25},
   "shell":   {"name": "Cartucho", "sell_price": 0}
 }

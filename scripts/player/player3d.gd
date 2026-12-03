@@ -6,6 +6,7 @@ const Models = preload("res://scripts/gfx/models.gd")
 const LowPoly = preload("res://scripts/gfx/lowpoly.gd")
 const Ps1Material = preload("res://scripts/gfx/ps1_material.gd")
 const Ps1Textures = preload("res://scripts/gfx/ps1_textures.gd")
+const Roll = preload("res://scripts/player/roll.gd")
 const Fx3D = preload("res://scripts/gfx/fx3d.gd")
 const ShotgunLogic = preload("res://scripts/combat/shotgun.gd")
 
@@ -37,6 +38,9 @@ var _material: ShaderMaterial
 var _fire_cd := 0.0
 var _reload_t := 0.0
 var _invuln := 0.0
+var _roll_t := 0.0           # segundos desde que empezo el rodar (0 = no rueda)
+var _roll_cd := 0.0
+var _roll_dir := Vector2.ZERO
 var _flash := 0.0
 var _push := Vector3.ZERO
 var _kick := 0.0
@@ -197,13 +201,28 @@ func _physics_process(delta: float) -> void:
 		if _tool_t <= 0.0:
 			_refresh_hands()
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	_roll_cd = maxf(_roll_cd - delta, 0.0)
+	if Input.is_action_just_pressed("roll") and Roll.can_roll(_roll_cd, _roll_t):
+		_roll_dir = Roll.direction(v, facing)
+		_roll_t = 0.0001
+		Fx3D.burst(get_parent(), global_position + Vector3(0, 0.1, 0), "puff", 0.8)
+	var rolling := _roll_t > 0.0
+	if rolling:
+		_roll_t += delta
+		if _roll_t >= Roll.DURATION:
+			_roll_t = 0.0
+			_roll_cd = Roll.COOLDOWN
+			rolling = false
 	velocity = Vector3(v.x, 0, v.y) * SPEED + _push
+	if rolling:
+		velocity = Vector3(_roll_dir.x, 0, _roll_dir.y) * Roll.speed_at(_roll_t) + _push * 0.3
+		facing = _roll_dir
 	_push = _push.move_toward(Vector3.ZERO, 22.0 * delta)
 	var moving := v.length() > 0.05
 	if moving:
 		facing = v.normalized()
 	move_and_slide()
-	_dust.emitting = Vector2(velocity.x, velocity.z).length() > 0.8
+	_dust.emitting = Vector2(velocity.x, velocity.z).length() > 0.8 or rolling
 	global_position.y = 0.0
 
 	if Input.is_action_just_pressed("lamp"):
@@ -224,6 +243,9 @@ func _physics_process(delta: float) -> void:
 	var yaw := atan2(look.x, look.y)
 	visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 1.0 - exp(-16.0 * delta))
 	visual.position.y = absf(sin(_t * 11.0)) * 0.09 if moving else sin(_t * 2.5) * 0.015
+	visual.rotation.x = (_roll_t / Roll.DURATION) * TAU if rolling else 0.0
+	if rolling:
+		visual.position.y = 0.3 * sin(PI * _roll_t / Roll.DURATION)
 	visual.scale = Vector3.ONE * (1.0 + (0.05 * sin(_t * 11.0) if moving else 0.0))
 	_muzzle.visible = _flash > 0.0
 	gun.rotation.x = (gun_pitch(_reload_t, ShotgunLogic.RELOAD_TIME) if _reload_t > 0.0 else 0.0) - _kick * 0.35
@@ -286,6 +308,8 @@ func _aim_direction() -> Vector2:
 		ShotgunLogic.AIM_CONE_DEG, ShotgunLogic.AIM_RANGE)
 
 func _try_shoot(aim: Vector2) -> void:
+	if _roll_t > 0.0:
+		return
 	var r := ShotgunLogic.try_fire(ammo)
 	if not r["fired"]:
 		return
@@ -305,7 +329,7 @@ func _try_shoot(aim: Vector2) -> void:
 	ammo_changed.emit(ammo, _reload_t)
 
 func take_hit(damage: int, from: Vector3) -> void:
-	if _invuln > 0.0 or hp <= 0:
+	if _invuln > 0.0 or hp <= 0 or Roll.invulnerable(_roll_t):
 		return
 	hp = maxi(hp - damage, 0)
 	_invuln = 1.0

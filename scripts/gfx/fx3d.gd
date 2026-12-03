@@ -19,6 +19,16 @@ const PRESETS := {
 
 static var _cache := {}
 
+## Cantidad de particulas segun el ajuste de graficos (0.35 / 0.7 / 1.0). 1.0 si no hay ajustes (pruebas).
+static func quality() -> float:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return 1.0
+	var st: Node = tree.root.get_node_or_null("Settings")
+	if st == null:
+		return 1.0
+	return [0.35, 0.7, 1.0][clampi(int(st.data["particles"]), 0, 2)]
+
 static func preset(name: String) -> Dictionary:
 	return PRESETS.get(name, PRESETS["spark"])
 
@@ -43,7 +53,7 @@ static func burst(parent: Node, pos: Vector3, kind: String, scale := 1.0) -> CPU
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.95
-	p.amount = maxi(int(d["count"] * scale), 3)
+	p.amount = maxi(int(d["count"] * scale * quality()), 3)
 	p.lifetime = d["life"]
 	p.local_coords = false
 	p.direction = Vector3.UP

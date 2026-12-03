@@ -39,7 +39,7 @@ func test_enemies_start_away_from_entrance_and_come_from_the_forest() -> void:
 	for seed_value in 100:
 		for e in ForestGen.generate(seed_value)["enemies"]:
 			assert_true(e["pos"].x >= 8, "enemigo demasiado cerca de la entrada")
-			assert_true(e["type"] in ["slime", "wolf", "mushroom"], "enemigo de bosque")
+			assert_true(e["type"] == "slime", "solo slimes")
 
 func test_enemy_count_and_resources() -> void:
 	for seed_value in 100:

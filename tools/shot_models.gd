@@ -9,7 +9,7 @@ const Ps1Textures = preload("res://scripts/gfx/ps1_textures.gd")
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	Crt.enabled = args.size() > 1
+	Crt.set_and_save(args.size() > 1)
 	var gv: Control = GameView.new()
 	add_child(gv)
 	await get_tree().process_frame
