@@ -20,6 +20,10 @@ func _ready() -> void:
 	if extra.size() > 1 and extra[1] == "gate":
 		farm.player.position = Vector3(6.1, 0, 17.4)
 		farm.player.facing = Vector2(0, 1)
+	if extra.size() > 1 and extra[1] == "out":
+		farm.player.position = Vector3(30.0, 0, 38.0)
+		farm.player.facing = Vector2(0, 1)
+		farm._cam.snap()
 	farm._flash = 0.0
 	await get_tree().create_timer(1.6).timeout
 	get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0])

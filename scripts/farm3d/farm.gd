@@ -21,6 +21,10 @@ const BarnMenu = preload("res://scripts/ui/barn.gd")
 const Pellet3D = preload("res://scripts/combat/pellet3d.gd")
 const FarmDetails = preload("res://scripts/farm3d/farm_details.gd")
 const Pond = preload("res://scripts/farm3d/pond.gd")
+const Outskirts3D = preload("res://scripts/farm3d/outskirts3d.gd")
+const Pickup3D = preload("res://scripts/farm3d/pickup3d.gd")
+const Trip = preload("res://scripts/farm/trip.gd")
+const OutskirtsGen = preload("res://scripts/world/outskirts_gen.gd")
 const FishingSession = preload("res://scripts/farm3d/fishing_session.gd")
 const Weather = preload("res://scripts/world/weather.gd")
 const Growth = preload("res://scripts/farm/growth.gd")
@@ -34,7 +38,6 @@ const PlotGrid = preload("res://scripts/farm/plot_grid.gd")
 const Crow3D = preload("res://scripts/farm3d/crow3d.gd")
 const Fireflies3D = preload("res://scripts/farm3d/fireflies3d.gd")
 const InventoryUI = preload("res://scripts/ui/inventory.gd")
-signal to_forest
 
 const FLOOR_TOP := 0.06
 const PATH_TOP := 0.05
@@ -45,7 +48,6 @@ const FARM_H := 10
 const FOG := Color("a9b7b2")
 
 var preview := false       # true: solo el escenario, para el fondo del titulo (sin gato ni interfaz)
-var from_forest := false   # true: apareces junto a la puerta del bosque
 var view: Control
 var world: Node3D
 var player: CharacterBody3D
@@ -70,6 +72,9 @@ var _inventory: Node
 var _flower_spots: Array = []
 var _butterflies: Node3D
 var _ponds: Array = []
+var outskirts: Outskirts3D
+var _cam: Node3D
+var _dead := false
 var _hive_nodes: Array = []   # {node, index}
 
 func _ready() -> void:
@@ -101,13 +106,14 @@ func _ready() -> void:
 		_setup_preview()
 		return
 	player = Player3D.new()
-	player.position = Vector3(6.1, 0, 17.6) if from_forest else Vector3(17, 0, 17)
+	player.position = Vector3(17, 0, 17)
 	world.add_child(player)
 	var cam := CameraRig.new()
 	cam.target = player
 	cam.bounds = Rect2(7, 5, 14, 10)
 	world.add_child(cam)
 	cam.snap()
+	_cam = cam
 	_rain.follow = player
 	_build_crows()
 	_flies.follow = player
@@ -131,7 +137,22 @@ func _ready() -> void:
 	# La escopeta sigue disponible (sin monstruos por ahora): se saca con su boton.
 	hud.set_combat_visible(true)
 	player.enable_combat(GameState.state["shotgun_level"])
-	player.enemy_positions = func() -> Array[Vector2]: return []
+	outskirts = Outskirts3D.new()
+	add_child(outskirts)
+	outskirts.build(world, _world_seed(), FLOOR_TOP, _wall, player)
+	_ponds.append_array(outskirts.ponds)
+	for en in outskirts.enemies:
+		en.died.connect(_on_enemy_died)
+	player.enemy_positions = func() -> Array[Vector2]:
+		var out: Array[Vector2] = []
+		for e in get_tree().get_nodes_in_group("enemies"):
+			out.append(Vector2(e.global_position.x, e.global_position.z))
+		return out
+	player.hurt.connect(func(hp: int) -> void:
+		hud.set_hearts(hp, player.MAX_HP)
+		_cam.shake(1.0))
+	player.died.connect(_on_player_died)
+	hud.set_hearts(player.hp, player.MAX_HP)
 	player.ammo_changed.connect(func(loaded: int, left: float) -> void: hud.set_ammo(loaded, left))
 	player.message.connect(func(t: String) -> void: hud.toast(t, 1.2))
 	player.shot.connect(_on_player_shot)
@@ -182,32 +203,53 @@ func _wall(center: Vector3, size: Vector3) -> void:
 func _build_ground() -> void:
 	var g := LowPoly.new()
 	g.add_box(Vector3(200, 0.3, 160), Vector3(30, -0.3, 10), Color.WHITE)
-	_add(g, "ground", Vector3.ZERO, Color("86ad5e"), {"world_uv": 1.0})
+	_add(g, "ground", Vector3.ZERO, Color("9bc46c"), {"world_uv": 1.0})
 	var f := LowPoly.new()
 	f.add_box(Vector3(FARM_W * TILE, FLOOR_TOP, FARM_H * TILE), Vector3.ZERO, Color.WHITE)
 	_add(f, "ground", Vector3(FARM_W * TILE / 2.0, 0, FARM_H * TILE / 2.0), Color("9bc46c"), {"world_uv": 1.0})
 
+## Huecos de la valla (puertas): lado -> casillas libres.
+const GAPS := {"south": [2, 3], "north": [10, 11], "east": [5, 6], "west": [4, 5]}
+
 func _build_fence() -> void:
 	var seg := Models.prop("fence")
 	for x in FARM_W:
-		for z in [0, FARM_H]:
-			if z == FARM_H and x in [2, 3]:
-				continue   # la puerta al bosque
+		for side in ["north", "south"]:
+			if x in GAPS[side]:
+				continue
 			var m := Models.node(seg, "wood")
-			m.position = Vector3((x + 0.5) * TILE, FLOOR_TOP, z * TILE)
+			m.position = Vector3((x + 0.5) * TILE, FLOOR_TOP, (0 if side == "north" else FARM_H) * TILE)
 			world.add_child(m)
 	for y in FARM_H:
-		for x in [0, FARM_W]:
+		for side in ["west", "east"]:
+			if y in GAPS[side]:
+				continue
 			var m2 := Models.node(seg, "wood")
-			m2.position = Vector3(x * TILE, FLOOR_TOP, (y + 0.5) * TILE)
+			m2.position = Vector3((0 if side == "west" else FARM_W) * TILE, FLOOR_TOP, (y + 0.5) * TILE)
 			m2.rotation_degrees.y = 90
 			world.add_child(m2)
-	var w := FARM_W * TILE
-	var h := FARM_H * TILE
-	_wall(Vector3(w / 2.0, 0, 0), Vector3(w, 2, 0.4))
-	_wall(Vector3(w / 2.0, 0, h), Vector3(w, 2, 0.4))
-	_wall(Vector3(0, 0, h / 2.0), Vector3(0.4, 2, h))
-	_wall(Vector3(w, 0, h / 2.0), Vector3(0.4, 2, h))
+	# Colisiones por tramos continuos, saltando las puertas.
+	for side in ["north", "south"]:
+		var z := (0 if side == "north" else FARM_H) * TILE
+		for run in _runs(FARM_W, GAPS[side]):
+			_wall(Vector3((run.x + run.y) * TILE / 2.0, 0, z), Vector3((run.y - run.x) * TILE, 2, 0.4))
+	for side in ["west", "east"]:
+		var x2 := (0 if side == "west" else FARM_W) * TILE
+		for run in _runs(FARM_H, GAPS[side]):
+			_wall(Vector3(x2, 0, (run.x + run.y) * TILE / 2.0), Vector3(0.4, 2, (run.y - run.x) * TILE))
+
+## Tramos [inicio, fin) de 0..n que no son puertas.
+func _runs(n: int, gaps: Array) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var start := -1
+	for i in n + 1:
+		var open := i < n and not i in gaps
+		if open and start < 0:
+			start = i
+		elif not open and start >= 0:
+			out.append(Vector2(start, i))
+			start = -1
+	return out
 
 func _prop(name: String, kind: String, pos: Vector3, solid: Vector3, group: String = "") -> Node3D:
 	var m := Models.node(Models.prop(name), kind)
@@ -224,7 +266,6 @@ func _build_props() -> void:
 	door.position = Vector3(5, FLOOR_TOP, 7.2)
 	world.add_child(door)
 	_interactables.append({"kind": "barn", "node": door, "radius": 1.8})
-	_build_forest_gate()
 	_prop("box", "wood", Vector3(23, FLOOR_TOP, 7), Vector3(1.4, 1, 1.0), "box")
 	_prop("chest", "wood", Vector3(23, FLOOR_TOP, 15), Vector3(1.2, 1, 0.8), "chest")
 
@@ -237,15 +278,6 @@ func _build_plots() -> void:
 		world.add_child(n)
 		plot_nodes.append(n)
 		_centers[i] = Vector2(n.position.x, n.position.z)
-
-func _build_forest_gate() -> void:
-	var b := LowPoly.new()
-	b.add_box(Vector3(0.35, 2.2, 0.35), Vector3(-1.6, 1.1, 0), Color("6b4a2c"))
-	b.add_box(Vector3(0.35, 2.2, 0.35), Vector3(1.6, 1.1, 0), Color("6b4a2c"))
-	b.add_box(Vector3(3.9, 0.3, 0.4), Vector3(0, 2.2, 0), Color("7a5634"))
-	b.add_box(Vector3(1.4, 0.5, 0.1), Vector3(0, 1.75, 0.2), Color("e8d9a8"))
-	var gate := _add(b, "wood", Vector3(6.1, FLOOR_TOP, 19.55))
-	_interactables.append({"kind": "forest", "node": gate, "radius": 2.0})
 
 func _build_details() -> void:
 	var details := FarmDetails.new()
@@ -277,6 +309,7 @@ func _process(delta: float) -> void:
 			_inventory.queue_free()
 		else:
 			_open_inventory()
+	_update_outside()
 	if _shop_open:
 		return
 	_target = _find_target()
@@ -311,6 +344,12 @@ func _find_target() -> Dictionary:
 		if rd < best_d:
 			best_d = rd
 			best = {"kind": "resource", "entry": res, "pos": res["node"].position, "label": tool}
+	var wild := outskirts.nearest(probe, tool, 1.7) if outskirts != null else {}
+	if not wild.is_empty():
+		var wd := Vector2(probe.x, probe.z).distance_to(Vector2(wild["pos"].x, wild["pos"].z))
+		if wd < best_d:
+			best_d = wd
+			best = {"kind": "wild", "entry": wild, "pos": wild["pos"], "label": tool}
 	if best.is_empty() and tool == "rod":
 		for pd in _ponds:
 			if pd.near(Vector2(probe.x, probe.z), 0.6):
@@ -322,7 +361,7 @@ func _find_target() -> Dictionary:
 		if d < it["radius"] and d < best_d:
 			best_d = d
 			best = {"kind": it["kind"], "pos": node.position, "it": it,
-				"label": {"box": "coin", "chest": "chest", "barn": "home", "forest": "play"}.get(it["kind"], "hand")}
+				"label": {"box": "coin", "chest": "chest", "barn": "home"}.get(it["kind"], "hand")}
 			if it["kind"] == "hive" and Honey.ready(GameState.state, it["index"]):
 				best["label"] = "honey"
 	return best
@@ -359,9 +398,6 @@ func _interact(target: Dictionary) -> void:
 			_open_menu(ShopScene.new())
 		"barn":
 			_open_menu(BarnMenu.new())
-		"forest":
-			GameState.save_game()
-			to_forest.emit()
 		"drop":
 			GameState.state = Placement.pickup_drop(GameState.state, target["it"]["id"])
 			_remove_interactable(target["it"])
@@ -381,6 +417,16 @@ func _interact(target: Dictionary) -> void:
 			_save_and_refresh()
 		"water":
 			_start_fishing(target["pond"])
+		"wild":
+			var w: Dictionary = target["entry"]
+			player.punch(_tool())
+			Fx3D.burst(world, w["pos"] + Vector3(0, 0.8, 0), {"tree": "wood", "rock": "stone", "grass": "leaf"}.get(w["kind"], "leaf"), 0.8)
+			_cam.shake(0.4)
+			if outskirts.hit(w):
+				GameState.state = Tools.harvest_trip(GameState.state, w["kind"])
+				var it: String = Tools.RESOURCES[w["kind"]]["item"]
+				hud.toast("+%d %s" % [Tools.RESOURCES[w["kind"]]["qty"], GameData.items().get(it, {}).get("name", it)], 1.0)
+				_save_and_refresh()
 		"resource":
 			var e: Dictionary = target["entry"]
 			player.punch(_tool())
@@ -419,10 +465,60 @@ func _start_fishing(pd: Node) -> void:
 		player.set_physics_process(true)
 		if fish != "":
 			var inv: Dictionary = GameState.state["inventory"]
-			inv[fish] = inv.get(fish, 0) + 1
+			if _is_outside():
+				GameState.state = Trip.collect(GameState.state, fish, 1)
+			else:
+				inv[fish] = inv.get(fish, 0) + 1
 			hud.toast("Pescaste: %s" % GameData.items().get(fish, {}).get("name", fish), 1.8)
 		_save_and_refresh())
 	s.start()
+
+func _world_seed() -> int:
+	return int(GameState.state.get("world_seed", 20241203))
+
+func _is_outside() -> bool:
+	var p := Vector2(player.position.x, player.position.z)
+	return not Rect2(0.0, 0.0, 28.0, 20.0).has_point(p)
+
+## Volver a la granja con lo recogido fuera lo deja a salvo; la camara se suelta fuera de la valla.
+func _update_outside() -> void:
+	if player == null or _dead:
+		return
+	var outside := _is_outside()
+	if outside:
+		_cam.bounds = OutskirtsGen.BOUNDS
+	else:
+		_cam.bounds = Rect2(7, 5, 14, 10)
+		if not GameState.state["trip"].is_empty():
+			GameState.state = Trip.finish(GameState.state)
+			GameState.save_game()
+	for p in get_tree().get_nodes_in_group("pickups"):
+		if player.global_position.distance_to(p.global_position) < 1.5:
+			GameState.state = Trip.collect(GameState.state, p.item, 1)
+			hud.toast("+1 %s" % GameData.items().get(p.item, {}).get("name", p.item), 0.8)
+			Fx3D.burst(world, p.global_position + Vector3(0, 0.3, 0), "harvest", 0.7)
+			p.queue_free()
+
+func _on_enemy_died(pos: Vector3, drop: String) -> void:
+	if drop != "":
+		var p: Node3D = Pickup3D.new()
+		p.item = drop
+		p.position = pos
+		world.add_child(p)
+
+## Si te derriban fuera pierdes lo de la salida y despiertas junto a la puerta de la granja.
+func _on_player_died() -> void:
+	if _dead:
+		return
+	_dead = true
+	GameState.state = Trip.die(GameState.state)
+	GameState.save_game()
+	hud.toast("Te derribaron: pierdes lo de esta salida", 2.2)
+	await get_tree().create_timer(2.2).timeout
+	player.revive(Vector3(6.1, 0, 17.0))
+	hud.set_hearts(player.hp, player.MAX_HP)
+	_cam.snap()
+	_dead = false
 
 func _equip(tool: String) -> void:
 	if not Tools.owns(GameState.state, tool):

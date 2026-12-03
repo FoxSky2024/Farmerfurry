@@ -334,6 +334,15 @@ func _try_shoot(aim: Vector2) -> void:
 		message.emit("Recargando...")
 	ammo_changed.emit(ammo, _reload_t)
 
+## Despierta de nuevo (tras ser derribado) en `pos`, con la vida llena.
+func revive(pos: Vector3) -> void:
+	hp = MAX_HP
+	position = pos
+	velocity = Vector3.ZERO
+	_invuln = 2.0
+	set_physics_process(true)
+	hurt.emit(hp)
+
 func take_hit(damage: int, from: Vector3) -> void:
 	if _invuln > 0.0 or hp <= 0 or Roll.invulnerable(_roll_t):
 		return

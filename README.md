@@ -35,3 +35,7 @@ Granja con atardecer eterno y un bosque explorable (único bioma) al que se sale
 - Voltereta esquivadora (Shift/C o boton), con fotogramas de invulnerabilidad.
 - Lluvia con salpicaduras y ondas, inicio/fin suaves; mariposas; abejas que buscan flores y vuelven al panal; miel en los panales.
 - Ajustes (engranaje): CRT, posicion/tamano de botones, graficos y 3 shaders (resplandor, miniatura, contorno). Se guardan en `user://settings.cfg`.
+
+## Ronda 10
+- Herramientas dentro de la mochila (Equipar), caña y pesca estilo Stardew en estanques con agua que refleja luz y sombras.
+- Mundo abierto: la valla tiene cuatro puertas y fuera hay un mapa grande con arboles, rocas y cesped que se recolectan con las herramientas, estanques, slimes y cesped corto. Ya no hay pantalla de bosque aparte; lo recogido fuera se pierde si te derriban antes de volver a la granja.

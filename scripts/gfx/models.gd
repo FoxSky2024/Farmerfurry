@@ -278,6 +278,15 @@ static func prop(name: String) -> LowPoly:
 			for i in 4:
 				var lean := Basis(Vector3.UP, deg_to_rad(i * 47.0)) * Basis(Vector3.RIGHT, deg_to_rad(10 + i * 4))
 				b.merge(blade, Transform3D(lean, Vector3(cos(i * 1.9) * 0.1, 0, sin(i * 1.9) * 0.1)))
+		"grass_short":
+			# Cesped corto: pelo bajito y denso para que el suelo no se vea vacio.
+			var sb := LowPoly.new()
+			sb.add_pyramid(Vector3(0.1, 0.26, 0.03), Vector3.ZERO, Color("4f9a34"))
+			var sb2 := LowPoly.new()
+			sb2.add_pyramid(Vector3(0.09, 0.2, 0.03), Vector3.ZERO, Color("6bb143"))
+			for i in 5:
+				var lean3 := Basis(Vector3.UP, deg_to_rad(i * 71.0)) * Basis(Vector3.RIGHT, deg_to_rad(12 + i * 3))
+				b.merge(sb if i % 2 == 0 else sb2, Transform3D(lean3, Vector3(cos(i * 2.3) * 0.16, 0, sin(i * 2.3) * 0.16)))
 		"flower":
 			return flower(Color("f2c744"))
 		"log":
