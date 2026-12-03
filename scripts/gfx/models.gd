@@ -39,6 +39,14 @@ static func node(lp: LowPoly, texture_kind: String = "white", tint: Color = Colo
 	mi.mesh = lp.build(mat)
 	return mi
 
+static var _sway_mat: ShaderMaterial
+
+## Material blanco que se mueve con el viento (cultivos).
+static func sway_material() -> ShaderMaterial:
+	if _sway_mat == null:
+		_sway_mat = Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE, {"sway": 1.0})
+	return _sway_mat
+
 static func cat() -> LowPoly:
 	var b := LowPoly.new()
 	# Cuerpo: capsula low poly mas pequena que la cabeza.
@@ -209,9 +217,10 @@ static func prop(name: String) -> LowPoly:
 		"barn":
 			b.add_box(Vector3(5.0, 2.4, 4.0), Vector3.ZERO, Color("9a3b2e"))
 			b.add_prism(Vector3(5.6, 1.7, 4.6), Vector3(0, 2.4, 0), Color("4d2a24"))
-			b.add_box(Vector3(2.0, 2.0, 0.12), Vector3(0, 0.0, 2.03), Color("f0e6d0"))    # marco claro
-			b.add_box(Vector3(1.7, 1.8, 0.14), Vector3(0, 0.0, 2.05), WOOD_DARK)          # portón
-			b.add_box(Vector3(0.14, 1.8, 0.16), Vector3(0, 0.0, 2.07), Color("f0e6d0"))   # unión de hojas
+			# Capas bien separadas (>= 0.08 m) y sin caras coplanares, para que no parpadeen (z-fighting).
+			b.add_box(Vector3(2.0, 2.0, 0.12), Vector3(0, 0.0, 2.05), Color("f0e6d0"))    # marco claro
+			b.add_box(Vector3(1.7, 1.8, 0.14), Vector3(0, 0.0, 2.13), WOOD_DARK)          # portón
+			b.add_box(Vector3(0.14, 1.84, 0.16), Vector3(0, 0.0, 2.22), Color("f0e6d0"))  # unión de hojas
 			b.add_box(Vector3(0.9, 0.7, 0.1), Vector3(0, 2.5, 2.05), Color("e9d27a"))     # ventana del henil
 		"hive":
 			b.add_box(Vector3(0.1, 0.4, 0.1), Vector3(-0.3, 0.0, -0.3), WOOD_DARK)

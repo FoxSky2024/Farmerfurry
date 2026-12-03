@@ -81,25 +81,25 @@ func _objects() -> void:
 
 func _scatter_inside() -> void:
 	var avoid := func(p: Vector2) -> bool: return FARM.has_point(p) and _clear(p, 0.3)
-	_multi(Models.prop("grass"), 420, FARM, avoid, 0.7, 1.5, false)
+	_multi(Models.prop("grass"), 420, FARM, avoid, 0.7, 1.5, false, false, 1.0)
 	for c in [Color("f2c744"), Color("f4f0e6"), Color("e4739a"), Color("8a7be0")]:
-		_multi(Models.flower(c), 16, FARM, avoid, 0.9, 1.4, false, true)
+		_multi(Models.flower(c), 16, FARM, avoid, 0.9, 1.4, false, true, 0.8)
 	_multi(Models.prop("pebbles"), 24, FARM, avoid, 0.8, 1.5, false)
 
 func _scatter_outside() -> void:
 	var region := Rect2(-18.0, -16.0, 66.0, 54.0)
 	var avoid := func(p: Vector2) -> bool:
 		return not Rect2(-1.2, -1.2, 30.4, 22.4).has_point(p)
-	_multi(Models.prop("grass"), 700, region, avoid, 1.2, 2.2, false)
+	_multi(Models.prop("grass"), 700, region, avoid, 1.2, 2.2, false, false, 1.0)
 	for c in [Color("f2c744"), Color("f4f0e6"), Color("e4739a")]:
-		_multi(Models.flower(c), 22, region, avoid, 1.0, 1.6, false, true)
+		_multi(Models.flower(c), 22, region, avoid, 1.0, 1.6, false, true, 0.8)
 	_multi(Models.prop("bush"), 40, region, avoid, 0.8, 1.6, true)
 	_multi(Models.prop("rock"), 26, region, avoid, 0.8, 1.7, true)
 	_multi(Models.prop("tree"), 60, region, avoid, 1.0, 1.7, true)
 	_multi(Models.prop("log"), 8, region, avoid, 0.9, 1.3, true)
 	_multi(Models.prop("stump"), 8, region, avoid, 0.9, 1.4, true)
 
-func _multi(lp: LowPoly, count: int, region: Rect2, ok: Callable, smin: float, smax: float, shadow: bool, record := false) -> void:
+func _multi(lp: LowPoly, count: int, region: Rect2, ok: Callable, smin: float, smax: float, shadow: bool, record := false, sway := 0.0) -> void:
 	var xforms: Array[Transform3D] = []
 	var tries := 0
 	while xforms.size() < count and tries < count * 12:
@@ -116,7 +116,7 @@ func _multi(lp: LowPoly, count: int, region: Rect2, ok: Callable, smin: float, s
 		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = lp.build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE))
+	mm.mesh = lp.build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE, {"sway": sway} if sway > 0.0 else {}))
 	mm.instance_count = xforms.size()
 	for i in xforms.size():
 		mm.set_instance_transform(i, xforms[i])

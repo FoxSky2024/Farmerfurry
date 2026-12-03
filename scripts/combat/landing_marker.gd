@@ -4,14 +4,14 @@ extends Node3D
 
 const N := 16
 
-var radius := 1.1
+var radius := 0.85
 var _inner: MeshInstance3D
 var _t := 0.0
 
 func _ready() -> void:
 	var main := _quad(_main_image(), 0.03)
 	add_child(main)
-	_inner = _quad(_ring_image(Color(1.0, 0.5, 0.4, 0.40)), 0.04)
+	_inner = _quad(_ring_image(Color(1.0, 0.5, 0.4, 0.25)), 0.04)
 	add_child(_inner)
 	progress = 0.0
 
@@ -32,11 +32,11 @@ func _main_image() -> Image:
 			var d := Vector2(x - c, y - c).length()
 			var col := Color(0, 0, 0, 0)
 			if d <= 7.9:
-				col = Color(1.0, 0.2, 0.18, 0.10)
-				if d >= 6.3:
-					col = Color(1.0, 0.2, 0.18, 0.45)
-				elif absf(x - c) <= 0.6 or absf(y - c) <= 0.6:
-					col = Color(1.0, 0.2, 0.18, 0.40)
+				col = Color(1.0, 0.2, 0.18, 0.05)
+				if d >= 6.9:
+					col = Color(1.0, 0.2, 0.18, 0.30)
+				elif d <= 4.6 and (absf(x - c) <= 0.6 or absf(y - c) <= 0.6):
+					col = Color(1.0, 0.2, 0.18, 0.28)
 			img.set_pixel(x, y, col)
 	return img
 
@@ -46,7 +46,7 @@ func _ring_image(color: Color) -> Image:
 	for y in N:
 		for x in N:
 			var d := Vector2(x - c, y - c).length()
-			img.set_pixel(x, y, color if d >= 6.3 and d <= 7.9 else Color(0, 0, 0, 0))
+			img.set_pixel(x, y, color if d >= 6.9 and d <= 7.9 else Color(0, 0, 0, 0))
 	return img
 
 func _quad(img: Image, lift: float) -> MeshInstance3D:

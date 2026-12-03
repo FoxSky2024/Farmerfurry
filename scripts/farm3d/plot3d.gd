@@ -49,4 +49,5 @@ func refresh(plot: Dictionary) -> void:
 		var id: String = plot["crop"]
 		_crop = _mesh("field|%s|%d" % [id, stage], func() -> RefCounted: return Models.crop_field(id, stage))
 		_crop.position.y = SOIL_TOP - 0.04
+		_crop.material_override = Models.sway_material()
 		add_child(_crop)

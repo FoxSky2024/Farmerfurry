@@ -13,7 +13,7 @@ signal died(pos: Vector3, drop: String)
 const JUMP_TIME := 0.7
 const JUMP_PEAK := 1.7
 const LAND_TIME := 0.25
-const HIT_RADIUS := 1.1
+const HIT_RADIUS := 0.85
 const DROP_CHANCE := 0.6
 
 var type_id := "slime"

@@ -111,12 +111,12 @@ func _build_ground() -> void:
 	world.add_child(mi)
 
 ## Muchas copias de un mismo modelo en una sola llamada de dibujo.
-func _multi(model: String, xforms: Array, shadow: bool) -> void:
+func _multi(model: String, xforms: Array, shadow: bool, sway := 0.0) -> void:
 	if xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = Models.prop(model).build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE))
+	mm.mesh = Models.prop(model).build(Ps1Material.make(Ps1Textures.white(Color.WHITE), Color.WHITE, {"sway": sway} if sway > 0.0 else {}))
 	mm.instance_count = xforms.size()
 	for i in xforms.size():
 		mm.set_instance_transform(i, xforms[i])
@@ -164,7 +164,7 @@ func _build_decoration() -> void:
 			1: logs.append(_xform(pos, yaw, 1.0))
 			2: stumps.append(_xform(pos, yaw, 1.0))
 			_: tufts.append(_xform(pos, yaw, 0.9 + float(h % 4) * 0.12))
-	_multi("grass_tall", tufts, false)
+	_multi("grass_tall", tufts, false, 1.0)
 	_multi("bush", bushes, true)
 	_multi("log", logs, true)
 	_multi("stump", stumps, true)

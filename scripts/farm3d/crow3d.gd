@@ -62,9 +62,12 @@ func _part(lp: LowPoly) -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
+## Alas plegadas contra el cuerpo (posado): cortas y pegadas, no abiertas.
 func _fold() -> void:
-	_wings[0].rotation.z = -1.35
-	_wings[1].rotation.z = 1.35
+	_wings[0].rotation.z = 0.5
+	_wings[1].rotation.z = -0.5
+	for w in _wings:
+		w.scale = Vector3(0.4, 1.0, 1.0)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -118,6 +121,8 @@ func _choose_perch() -> void:
 	orbit_center = (old + perch) * 0.5
 
 func _flap(_delta: float) -> void:
+	for w in _wings:
+		w.scale = Vector3.ONE
 	var a := sin(_t * 22.0) * 0.8
 	_wings[0].rotation.z = -a
 	_wings[1].rotation.z = a
