@@ -9,12 +9,10 @@ func _ready() -> void:
 	farm.player.facing = Vector2(0, -1)
 	farm.weather.set_kind("clear")
 	await get_tree().create_timer(2.0).timeout
-	farm.player.blue_shells = 2
-	farm.hud.set_blue(2)
-	farm.player.toggle_gun()
-	farm.player._try_shoot(Vector2(0, -1))
-	farm.hud.popup("PARRY")
 	farm.player._parry_t = 0.2
+	farm.player.take_hit(1, farm.player.global_position + Vector3(1, 0, 0))
+	farm.player._parry_t = 0.2
+	farm.player._update_shield()
 	await get_tree().create_timer(0.18).timeout
 	get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0])
 	get_tree().quit()

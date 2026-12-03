@@ -185,7 +185,7 @@ func _fire_input(pressed: bool) -> void:
 	if not equipped:
 		toggle_gun()
 		return
-	if _fire_cd <= 0.0 and _reload_t <= 0.0:
+	if _fire_cd <= 0.0 and (_reload_t <= 0.0 or not Parry.spends_normal_ammo(blue_shells)):
 		_try_shoot(_aim_direction())
 
 func enable_combat(level: int) -> void:
@@ -301,10 +301,12 @@ func _aim_direction() -> Vector2:
 		ShotgunLogic.AIM_CONE_DEG, ShotgunLogic.AIM_RANGE)
 
 func _try_shoot(aim: Vector2) -> void:
-	var r := ShotgunLogic.try_fire(ammo)
-	if not r["fired"]:
-		return
-	ammo = r["ammo"]
+	var normal := Parry.spends_normal_ammo(blue_shells)
+	if normal:
+		var r := ShotgunLogic.try_fire(ammo)
+		if not r["fired"]:
+			return
+		ammo = r["ammo"]
 	_fire_cd = FIRE_COOLDOWN
 	_flash = 0.1
 	_push -= Vector3(aim.x, 0, aim.y) * RECOIL
@@ -320,7 +322,7 @@ func _try_shoot(aim: Vector2) -> void:
 	Fx3D.burst(get_parent(), muzzle, "blue_fire" if last_shot_blue else "fire", 1.0, flame)
 	Fx3D.burst(get_parent(), muzzle, "smoke", 1.0, flame)
 	shot.emit(muzzle, dirs)
-	if ammo <= 0:
+	if normal and ammo <= 0:
 		_reload_t = ShotgunLogic.RELOAD_TIME
 		message.emit("Recargando...")
 	ammo_changed.emit(ammo, _reload_t)
@@ -328,26 +330,36 @@ func _try_shoot(aim: Vector2) -> void:
 ## Anillo de escudo mientras dura la ventana del parry.
 func _update_shield() -> void:
 	if _shield == null:
-		var ring := CylinderMesh.new()
-		ring.top_radius = 1.0
-		ring.bottom_radius = 1.0
-		ring.height = 0.04
-		ring.radial_segments = 14
+		# Anillo pixelado: una textura de 16 x 16 con filtro "nearest" sobre un plano en el suelo.
+		var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+		for y in 16:
+			for x in 16:
+				var d := Vector2(x - 7.5, y - 7.5).length()
+				if d <= 7.6 and d >= 5.4:
+					img.set_pixel(x, y, Color(0.55, 0.78, 1.0, 0.9))
+				elif d < 5.4:
+					img.set_pixel(x, y, Color(0.4, 0.65, 1.0, 0.18))
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(0.45, 0.7, 1.0, 0.5)
+		m.albedo_texture = img_to_tex(img)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.disable_fog = true
-		ring.material = m
+		var quad := PlaneMesh.new()
+		quad.size = Vector2.ONE
+		quad.material = m
 		_shield = MeshInstance3D.new()
-		_shield.mesh = ring
+		_shield.mesh = quad
 		_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_shield.position.y = 0.6
+		_shield.position.y = 0.12
 		add_child(_shield)
 	_shield.visible = _parry_t > 0.0
 	if _parry_t > 0.0:
 		var k := 1.0 - _parry_t / Parry.WINDOW
-		_shield.scale = Vector3.ONE * lerpf(0.7, 1.5, k)
+		_shield.scale = Vector3.ONE * lerpf(1.0, 1.7, k)
+
+static func img_to_tex(img: Image) -> ImageTexture:
+	return ImageTexture.create_from_image(img)
 
 ## Despierta de nuevo (tras ser derribado) en `pos`, con la vida llena.
 func revive(pos: Vector3) -> void:

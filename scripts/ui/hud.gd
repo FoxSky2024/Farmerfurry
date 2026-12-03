@@ -77,7 +77,7 @@ func _ready() -> void:
 		pip.position = Vector2(i * 48, 0)
 		_ammo.add_child(pip)
 		_pips.append(pip)
-	for i in 3:
+	for i in 2:
 		var bp := Ui.icon_rect("shell", 4, true, Color("5aa8ff"))
 		bp.position = Vector2(i * 38, 52)
 		bp.visible = false

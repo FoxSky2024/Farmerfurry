@@ -7,6 +7,45 @@ const START := 0.30
 
 ## Por ahora el juego es un atardecer eterno: el reloj queda fijo con el sol casi en el horizonte.
 const SUNSET_CLOCK := 0.745
+
+## Línea de tiempo del ciclo (segundos reales): día, atardecer, noche, amanecer.
+const DAY_LEN := 240.0
+const DUSK_LEN := 90.0
+const NIGHT_LEN := 240.0
+const DAWN_LEN := 90.0
+const CYCLE := 660.0
+
+## Fase ("day", "dusk", "night", "dawn") en la posición `pos` (segundos dentro del ciclo).
+static func phase(pos: float) -> String:
+	var p := fposmod(pos, CYCLE)
+	if p < DAY_LEN:
+		return "day"
+	if p < DAY_LEN + DUSK_LEN:
+		return "dusk"
+	if p < DAY_LEN + DUSK_LEN + NIGHT_LEN:
+		return "night"
+	return "dawn"
+
+## Reloj del sol (t) para una posición del ciclo: el sol cruza el cielo durante el día, se pone
+## en el atardecer, la luna dura toda la noche y el amanecer devuelve el sol.
+static func clock_at(pos: float) -> float:
+	return snappedf(_clock_raw(pos), 0.0000001)   # redondeado para que el JSON lo devuelva igual
+
+static func _clock_raw(pos: float) -> float:
+	var p := fposmod(pos, CYCLE)
+	if p < DAY_LEN:
+		return lerpf(0.30, 0.70, p / DAY_LEN)
+	p -= DAY_LEN
+	if p < DUSK_LEN:
+		return lerpf(0.70, 0.80, p / DUSK_LEN)
+	p -= DUSK_LEN
+	if p < NIGHT_LEN:
+		return fposmod(lerpf(0.80, 1.20, p / NIGHT_LEN), 1.0)
+	p -= NIGHT_LEN
+	return lerpf(0.20, 0.30, p / DAWN_LEN)
+
+static func advance_time(pos: float, delta: float) -> float:
+	return fposmod(pos + delta, CYCLE)
 const SUNSET_AMBIENT := Color(0.95, 0.70, 0.62)
 const SUNSET_FOG := Color(1.0, 0.66, 0.42)
 const NIGHT_AMBIENT := Color(0.17, 0.18, 0.28)

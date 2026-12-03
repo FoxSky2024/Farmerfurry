@@ -21,6 +21,8 @@ func test_blue_shells_are_capped_and_consumed() -> void:
 	for i in 10:
 		n = Parry.add_blue(n)
 	assert_eq(n, Parry.MAX_BLUE, "tope")
+	assert_eq(Parry.MAX_BLUE, 2, "maximo 2 a la vez")
+	assert_true(not Parry.spends_normal_ammo(1) and Parry.spends_normal_ammo(0), "la azul es aparte de la normal")
 	var r := Parry.use_blue(2)
 	assert_true(r["used"], "se gasta una")
 	assert_eq(r["left"], 1, "queda una")

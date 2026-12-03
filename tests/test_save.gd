@@ -32,13 +32,13 @@ func test_default_farm_starts_without_any_field() -> void:
 	assert_eq(s["tool"], "hoe", "empieza con la azada")
 	assert_eq(s["removed"], [], "nada talado ni cortado todavia")
 
-func test_it_is_always_sunset_even_for_old_saves() -> void:
+func test_clock_follows_saved_time_and_starts_at_morning() -> void:
 	var DayCycle = load("res://scripts/world/day_cycle.gd")
-	assert_eq(SaveGame.default_state()["clock"], DayCycle.SUNSET_CLOCK, "atardecer por defecto")
-	var old := SaveGame.parse('{"clock": 0.5, "expedition": {"field": 1}}')
-	assert_eq(old["clock"], DayCycle.SUNSET_CLOCK, "un guardado de dia pasa a atardecer")
+	assert_eq(SaveGame.default_state()["time"], 0, "empieza de dia")
+	var old := SaveGame.parse('{"clock": 0.5, "time": 300.0, "expedition": {"field": 1}}')
+	assert_eq(old["clock"], DayCycle.clock_at(300.0), "el reloj sale del tiempo guardado")
+	assert_eq(DayCycle.phase(old["time"]), "dusk", "300 s es atardecer")
 	assert_true(not old.has("expedition"), "sin expediciones")
-	assert_true(DayCycle.dusk_amount(DayCycle.SUNSET_CLOCK) > 0.9, "sol casi en el horizonte")
 
 func test_missing_keys_are_filled_from_default() -> void:
 	var back := SaveGame.parse('{"day": 9}')

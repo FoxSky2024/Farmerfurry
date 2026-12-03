@@ -18,11 +18,13 @@ static func default_state() -> Dictionary:
 		plots.append(empty_plot())
 	return {
 		"day": 1,
-		"clock": DayCycle.SUNSET_CLOCK,
+		"clock": DayCycle.clock_at(0.0),
+		"time": 0,
 		"tool": "hoe",
 		"removed": [],
 		"trip": {},
 		"hives": [],
+		"storage": {},
 		"drops": [],
 		"next_id": 0,
 		"money": 0,
@@ -49,7 +51,7 @@ static func parse(text: String) -> Dictionary:
 	merged.erase("shells")
 	merged.erase("expedition")
 	merged.erase("lamps")   # los faroles se quitaron
-	merged["clock"] = DayCycle.SUNSET_CLOCK   # siempre atardecer
+	merged["clock"] = DayCycle.clock_at(float(merged.get("time", 0.0)))
 	merged["trip"] = {}
 	merged = Tools.ensure_owned(merged)
 	# Guardados con 24 parcelas: pasan al bloque central de la cuadricula nueva.
