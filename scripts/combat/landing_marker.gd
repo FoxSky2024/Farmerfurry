@@ -1,56 +1,17 @@
 extends Node3D
-## Aviso de aterrizaje del slime: un circulo rojo con cruceta de punteria en el suelo.
+## Aviso de aterrizaje del slime: circulo rojo pixelado y transparente con cruceta de punteria en el suelo.
 ## `progress` (0 a 1) cierra un anillo interior: cuando llega a 1, el slime cae.
+
+const N := 16
 
 var radius := 1.1
 var _inner: MeshInstance3D
 var _t := 0.0
 
 func _ready() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.18, 0.16, 0.9)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.disable_fog = true
-	mat.no_depth_test = true
-	var fill := StandardMaterial3D.new()
-	fill.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fill.albedo_color = Color(1.0, 0.18, 0.16, 0.22)
-	fill.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fill.disable_fog = true
-	# disco tenue
-	var disc := CylinderMesh.new()
-	disc.top_radius = radius
-	disc.bottom_radius = radius
-	disc.height = 0.01
-	disc.radial_segments = 20
-	disc.material = fill
-	var d := MeshInstance3D.new()
-	d.mesh = disc
-	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(d)
-	# aro exterior hecho de segmentos
-	for i in 16:
-		var a := i * TAU / 16.0
-		add_child(_bar(mat, Vector3(0.28, 0.02, 0.07), Vector3(cos(a), 0, sin(a)) * radius, -a + PI / 2.0))
-	# cruceta
-	add_child(_bar(mat, Vector3(radius * 1.4, 0.02, 0.06), Vector3.ZERO, 0.0))
-	add_child(_bar(mat, Vector3(0.06, 0.02, radius * 1.4), Vector3.ZERO, 0.0))
-	# anillo interior que se cierra
-	var ring := CylinderMesh.new()
-	ring.top_radius = radius
-	ring.bottom_radius = radius
-	ring.height = 0.015
-	ring.radial_segments = 20
-	var rm := StandardMaterial3D.new()
-	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rm.albedo_color = Color(1.0, 0.45, 0.35, 0.45)
-	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rm.disable_fog = true
-	ring.material = rm
-	_inner = MeshInstance3D.new()
-	_inner.mesh = ring
-	_inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var main := _quad(_main_image(), 0.03)
+	add_child(main)
+	_inner = _quad(_ring_image(Color(1.0, 0.5, 0.4, 0.40)), 0.04)
 	add_child(_inner)
 	progress = 0.0
 
@@ -62,17 +23,50 @@ func _set_progress(v: float) -> void:
 		var s := lerpf(0.15, 1.0, progress)
 		_inner.scale = Vector3(s, 1.0, s)
 
-func _bar(mat: Material, size: Vector3, pos: Vector3, yaw: float) -> MeshInstance3D:
-	var m := BoxMesh.new()
-	m.size = size
-	m.material = mat
+## Pixeles de un circulo: aro, relleno muy tenue y cruceta de dos pixeles.
+func _main_image() -> Image:
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var c := (N - 1) / 2.0
+	for y in N:
+		for x in N:
+			var d := Vector2(x - c, y - c).length()
+			var col := Color(0, 0, 0, 0)
+			if d <= 7.9:
+				col = Color(1.0, 0.2, 0.18, 0.10)
+				if d >= 6.3:
+					col = Color(1.0, 0.2, 0.18, 0.45)
+				elif absf(x - c) <= 0.6 or absf(y - c) <= 0.6:
+					col = Color(1.0, 0.2, 0.18, 0.40)
+			img.set_pixel(x, y, col)
+	return img
+
+func _ring_image(color: Color) -> Image:
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var c := (N - 1) / 2.0
+	for y in N:
+		for x in N:
+			var d := Vector2(x - c, y - c).length()
+			img.set_pixel(x, y, color if d >= 6.3 and d <= 7.9 else Color(0, 0, 0, 0))
+	return img
+
+func _quad(img: Image, lift: float) -> MeshInstance3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.disable_fog = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var q := QuadMesh.new()
+	q.orientation = PlaneMesh.FACE_Y
+	q.size = Vector2(radius * 2.1, radius * 2.1)
+	q.material = mat
 	var mi := MeshInstance3D.new()
-	mi.mesh = m
-	mi.position = pos + Vector3(0, 0.02, 0)
-	mi.rotation.y = yaw
+	mi.mesh = q
+	mi.position.y = lift
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
 func _process(delta: float) -> void:
 	_t += delta
-	rotation.y = _t * 0.8
+	rotation.y = floorf(_t * 1.2) * PI / 4.0   # gira a saltos de 45 grados, como pixel art

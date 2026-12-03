@@ -243,10 +243,13 @@ func _physics_process(delta: float) -> void:
 	var yaw := atan2(look.x, look.y)
 	visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 1.0 - exp(-16.0 * delta))
 	visual.position.y = absf(sin(_t * 11.0)) * 0.09 if moving else sin(_t * 2.5) * 0.015
-	visual.rotation.x = (_roll_t / Roll.DURATION) * TAU if rolling else 0.0
+	visual.rotation.x = 0.0
 	if rolling:
-		visual.position.y = 0.3 * sin(PI * _roll_t / Roll.DURATION)
+		visual.position.y = 0.08 * sin(PI * clampf(_roll_t / Roll.DURATION, 0.0, 1.0))
 	visual.scale = Vector3.ONE * (1.0 + (0.05 * sin(_t * 11.0) if moving else 0.0))
+	if rolling:
+		# Bolita: se encoge hasta ser una bola pequena y vuelve a su forma normal.
+		visual.scale *= 1.0 - 0.5 * sin(PI * clampf(_roll_t / Roll.DURATION, 0.0, 1.0))
 	_muzzle.visible = _flash > 0.0
 	gun.rotation.x = (gun_pitch(_reload_t, ShotgunLogic.RELOAD_TIME) if _reload_t > 0.0 else 0.0) - _kick * 0.35
 	var hit_t := maxf(_invuln - 0.85, 0.0) / 0.15

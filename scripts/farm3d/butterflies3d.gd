@@ -14,7 +14,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	_rng.randomize()
-	var count := maxi(int(10 * Fx3D.quality()), 3)
+	var count := maxi(int(5 * Fx3D.quality()), 2)
 	for i in count:
 		_flies.append(_make(COLORS[i % COLORS.size()]))
 
@@ -26,7 +26,7 @@ func _make(color: Color) -> Dictionary:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.disable_fog = true
 	var wing := QuadMesh.new()
-	wing.size = Vector2(0.2, 0.16)
+	wing.size = Vector2(0.14, 0.11)
 	wing.orientation = PlaneMesh.FACE_Y
 	wing.material = mat
 	var pivots: Array = []
@@ -41,7 +41,7 @@ func _make(color: Color) -> Dictionary:
 		pivots.append(pivot)
 	var body := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.04, 0.04, 0.14)
+	bm.size = Vector3(0.03, 0.03, 0.1)
 	var bmat := StandardMaterial3D.new()
 	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bmat.albedo_color = Color("2a2024")

@@ -85,8 +85,8 @@ func _on_node_added(n: Node) -> void:
 func font(size_key: String = "s") -> Font:
 	if not _fonts.has(size_key):
 		var path := FONT_S if size_key == "s" else (FONT_M if size_key == "m" else FONT_L)
-		var f := FontFile.new()
-		f.load_bitmap_font(path)
+		# En el APK solo existe el recurso importado: load() funciona, load_bitmap_font() no.
+		var f: FontFile = (load(path) as FontFile).duplicate()
 		f.allow_system_fallback = false   # nunca una letra de sistema: solo la pixelada
 		_fonts[size_key] = f
 	return _fonts[size_key]
