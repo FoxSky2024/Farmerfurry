@@ -512,10 +512,20 @@ func _on_item_dropped(item: String) -> void:
 	_save_and_refresh()
 
 # ---------------------------------------------------------------- cuervos decorativos
+## Sitios donde se posan los cuervos (x, altura, z): espantapajaros, troncos, tocones, heno, barriles, banco y rocas.
+const PERCHES := [
+	Vector3(6.6, 2.45, 8.6), Vector3(7.23, 1.32, 8.43),
+	Vector3(3.6, 0.6, 18.0), Vector3(24.6, 0.66, 18.1),
+	Vector3(2.2, 0.52, 12.6), Vector3(18.4, 0.57, 18.4), Vector3(26.3, 0.47, 15.4),
+	Vector3(26.0, 1.45, 2.8), Vector3(8.7, 0.9, 2.2), Vector3(9.6, 0.9, 2.7),
+	Vector3(3.2, 0.95, 9.6), Vector3(10.5, 0.72, 19.0), Vector3(22.0, 0.63, 19.2),
+]
+
 func _build_crows() -> void:
-	var base := Vector3(6.6, FLOOR_TOP, 8.6)
-	var spots := [base + Vector3(0.0, 2.45, 0.0), base + Vector3(0.63, 1.32, -0.17)]
-	for i in spots.size():
+	var spots: Array = []
+	for p in PERCHES:
+		spots.append(Vector3(p.x, FLOOR_TOP + p.y, p.z))
+	for i in 2:
 		var crow := Crow3D.new()
-		crow.setup(spots[i], base, 8.0 + i * 14.0)
+		crow.setup(spots, i, 6.0 + i * 12.0)
 		world.add_child(crow)

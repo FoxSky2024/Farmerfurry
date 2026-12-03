@@ -74,6 +74,8 @@ func _objects() -> void:
 	_place("stump", Vector2(2.2, 12.6), 0.0, 1.0, Vector3(0.8, 1, 0.8))
 	_place("stump", Vector2(18.4, 18.4), 0.0, 1.1, Vector3(0.9, 1, 0.9))
 	_place("stump", Vector2(26.3, 15.4), 0.0, 0.9, Vector3(0.7, 1, 0.7))
+	_place("rock", Vector2(10.5, 19.0), 30.0, 0.8, Vector3(1.0, 1, 0.8))
+	_place("rock", Vector2(22.0, 19.2), 110.0, 0.7, Vector3(0.9, 1, 0.8))
 	for p in [Vector2(13.0, 17.4), Vector2(25.4, 11.9), Vector2(2.4, 3.8), Vector2(26.8, 6.2)]:
 		_place("bush", p, _rng.randf() * 360.0, _rng.randf_range(0.9, 1.3))
 

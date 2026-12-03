@@ -7,9 +7,11 @@ const LowPoly = preload("res://scripts/gfx/lowpoly.gd")
 const Ps1Material = preload("res://scripts/gfx/ps1_material.gd")
 const Ps1Textures = preload("res://scripts/gfx/ps1_textures.gd")
 
-const FLY_SPEED := 4.5
+const FLY_SPEED := 4.0
+const SIZE := 0.7
 
-var perch := Vector3.ZERO    # donde se posa (mundo)
+var perch := Vector3.ZERO    # donde se posa ahora (mundo)
+var perches: Array = []      # todos los sitios donde puede posarse
 var orbit_center := Vector3.ZERO
 var _state := "perched"      # perched, takeoff, orbit, landing
 var _wait := 6.0
@@ -20,15 +22,18 @@ var _wings: Array = []
 var _head: Node3D
 var _rng := RandomNumberGenerator.new()
 
-func setup(perch_pos: Vector3, center: Vector3, delay: float) -> void:
-	perch = perch_pos
-	orbit_center = center
+## `spots`: sitios donde se posa (espantapajaros, troncos, rocas...); empieza en el `first`-esimo.
+func setup(spots: Array, first: int, delay: float) -> void:
+	perches = spots
+	perch = spots[first]
+	orbit_center = perch
 	_wait = delay
 
 func _ready() -> void:
 	_rng.randomize()
 	position = perch
 	var ink := Color("15151a")
+	scale = Vector3.ONE * SIZE
 	_body = Node3D.new()
 	add_child(_body)
 	_body.add_child(_part(_box(Vector3(0.28, 0.24, 0.5), Vector3(0, 0.16, 0), ink)))
@@ -71,9 +76,10 @@ func _process(delta: float) -> void:
 			if _wait <= 0.0:
 				_state = "takeoff"
 				_t = 0.0
+				_choose_perch()
 		"takeoff":
 			_flap(delta)
-			global_position = global_position.lerp(orbit_center + Vector3(3.5, 4.0, 0), 1.0 - exp(-1.6 * delta))
+			global_position = global_position.lerp(orbit_center + Vector3(2.0, 3.0, 0), 1.0 - exp(-1.6 * delta))
 			if _t > 1.4:
 				_state = "orbit"
 				_t = 0.0
@@ -81,11 +87,11 @@ func _process(delta: float) -> void:
 		"orbit":
 			_flap(delta)
 			_angle += delta * 0.9
-			var target := orbit_center + Vector3(cos(_angle) * 3.5, 4.0 + sin(_angle * 2.0) * 0.4, sin(_angle) * 3.5)
+			var target := orbit_center + Vector3(cos(_angle) * 2.5, 3.0 + sin(_angle * 2.0) * 0.3, sin(_angle) * 2.5)
 			var to := target - global_position
 			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 1.0 - exp(-5.0 * delta))
 			global_position = target
-			if _t > _rng.randf_range(6.0, 9.0):
+			if _t > _rng.randf_range(3.0, 5.0):
 				_state = "landing"
 				_t = 0.0
 		"landing":
@@ -95,11 +101,21 @@ func _process(delta: float) -> void:
 				global_position = perch
 				_state = "perched"
 				_wait = _rng.randf_range(20.0, 45.0)
+				orbit_center = perch
 				_fold()
 				_body.rotation = Vector3.ZERO
 			else:
 				rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 1.0 - exp(-6.0 * delta))
 				global_position += to.normalized() * minf(FLY_SPEED * delta, to.length())
+
+## Elige otro sitio para posarse (distinto del actual) y orbita entre los dos.
+func _choose_perch() -> void:
+	if perches.size() < 2:
+		return
+	var old := perch
+	while perch == old:
+		perch = perches[_rng.randi() % perches.size()]
+	orbit_center = (old + perch) * 0.5
 
 func _flap(_delta: float) -> void:
 	var a := sin(_t * 22.0) * 0.8
